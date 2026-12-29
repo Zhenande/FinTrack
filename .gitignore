@@ -1,0 +1,62 @@
+# Gradle, Kotlin, and generated outputs
+.gradle/
+.kotlin/
+**/build/
+*.apk
+*.aab
+*.apks
+*.hprof
+*.heapdump
+/captures/
+**/.externalNativeBuild/
+**/.cxx/
+
+# Android Studio and local SDK settings
+.idea/
+*.iml
+local.properties
+**/local.properties
+
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+key.properties
+secrets.properties
+*.secrets.properties
+google-services.json
+
+# Local ledger data and exported backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.realm
+*.backup
+*.bak
+*backup*.json
+fintracking-*.json
+*.csv
+*.ofx
+*.qif
+*.qfx
+
+# Temporary and operating system files
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+*.orig
+*.rej
+.DS_Store
+Thumbs.db
