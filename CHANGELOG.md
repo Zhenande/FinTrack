@@ -2,6 +2,20 @@
 
 This file records changes made in this workspace. The application behavior described in `REQUIREMENTS.md` predates this log entry.
 
+## 2026-12-29 — Repository engineering foundation
+
+### Added
+
+- Installed 18 selected Android and Compose Agent Skills from the two approved repositories under `.agents/skills/`, with pinned source revisions, shared references, and license texts.
+- Established project engineering rules in `AGENTS.md` and added architecture, coding, design-system, financial-rules, and skill-maintenance documentation.
+- Added a severity-ranked architecture audit and an independently verifiable, approval-gated migration plan.
+
+### Verification
+
+- No application source, database schema, dependency, or financial behavior changed.
+- Debug assembly, lint, and Android-test APK compilation passed. A fresh JVM run passed 18 tests; connected Pixel 7 Pro emulator testing passed 3 instrumented tests.
+- No manual end-to-end flow was run, and the proposed architecture migration has not begun.
+
 ## 2026-12-29 — GitHub project setup
 
 ### Changed

@@ -1,6 +1,7 @@
 package com.lieumanh.fintracking.data.repository
 
-import com.lieumanh.fintracking.data.local.LedgerType
+import com.lieumanh.fintracking.domain.model.LedgerType
+import com.lieumanh.fintracking.data.mapper.toDomain
 import com.lieumanh.fintracking.domain.FinanceMath
 
 object BackupValidator {
@@ -23,12 +24,14 @@ object BackupValidator {
             require(it.id.isNotBlank())
             FinanceRepository.validateTransaction(it, snapshot.wallets, snapshot.categories)
         }
-        snapshot.wallets.forEach { FinanceMath.balance(it, snapshot.transactions) }
-        FinanceMath.totalBalance(snapshot.wallets, snapshot.transactions)
-        FinanceMath.totals(snapshot.transactions)
+        val transactions = snapshot.transactions.map { it.toDomain() }
+        val wallets = snapshot.wallets.map { it.toDomain() }
+        wallets.forEach { FinanceMath.balance(it, transactions) }
+        FinanceMath.totalBalance(wallets, transactions)
+        FinanceMath.totals(transactions)
         val parents = snapshot.categories.associate { it.id to it.parentId }
-        FinanceMath.categoryTotals(snapshot.transactions, LedgerType.INCOME, parents)
-        FinanceMath.categoryTotals(snapshot.transactions, LedgerType.EXPENSE, parents)
+        FinanceMath.categoryTotals(transactions, LedgerType.INCOME, parents)
+        FinanceMath.categoryTotals(transactions, LedgerType.EXPENSE, parents)
         require(snapshot.settings.theme in setOf("SYSTEM", "LIGHT", "DARK"))
         require(snapshot.settings.language in setOf("SYSTEM", "EN", "VI"))
         require(snapshot.settings.currencyStyle in setOf("SYMBOL", "CODE"))

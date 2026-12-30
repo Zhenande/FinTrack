@@ -1,20 +1,20 @@
 package com.lieumanh.fintracking.domain
 
-import com.lieumanh.fintracking.data.local.LedgerType
-import com.lieumanh.fintracking.data.local.TransactionEntity
-import com.lieumanh.fintracking.data.local.WalletEntity
+import com.lieumanh.fintracking.domain.model.LedgerType
+import com.lieumanh.fintracking.domain.model.Transaction
+import com.lieumanh.fintracking.domain.model.Wallet
 
 data class Totals(val income: Long = 0, val expense: Long = 0) {
     val net: Long get() = Math.subtractExact(income, expense)
 }
 
 object FinanceMath {
-    fun balance(wallet: WalletEntity, transactions: List<TransactionEntity>): Long =
+    fun balance(wallet: Wallet, transactions: List<Transaction>): Long =
         transactions.fold(wallet.initialBalance) { sum, transaction ->
             Math.addExact(sum, effect(wallet.id, transaction))
         }
 
-    fun effect(walletId: String, transaction: TransactionEntity): Long = when (transaction.type) {
+    fun effect(walletId: String, transaction: Transaction): Long = when (transaction.type) {
         LedgerType.INCOME -> if (transaction.destinationWalletId == walletId) transaction.amount else 0
         LedgerType.EXPENSE -> if (transaction.sourceWalletId == walletId) -transaction.amount else 0
         LedgerType.TRANSFER -> when (walletId) {
@@ -25,11 +25,11 @@ object FinanceMath {
         else -> 0
     }
 
-    fun totalBalance(wallets: List<WalletEntity>, transactions: List<TransactionEntity>): Long =
+    fun totalBalance(wallets: List<Wallet>, transactions: List<Transaction>): Long =
         wallets.asSequence().filter { it.includeInTotal }
             .fold(0L) { total, wallet -> Math.addExact(total, balance(wallet, transactions)) }
 
-    fun visible(transaction: TransactionEntity, walletId: String?, includedIds: Set<String>): Boolean {
+    fun visible(transaction: Transaction, walletId: String?, includedIds: Set<String>): Boolean {
         if (walletId != null) return transaction.sourceWalletId == walletId ||
             transaction.destinationWalletId == walletId
         return when (transaction.type) {
@@ -42,17 +42,17 @@ object FinanceMath {
     }
 
     fun filtered(
-        transactions: List<TransactionEntity>,
+        transactions: List<Transaction>,
         walletId: String?,
         includedIds: Set<String>,
         fromInclusive: Long,
         toExclusive: Long
-    ): List<TransactionEntity> = transactions.filter {
+    ): List<Transaction> = transactions.filter {
         it.transactionDate >= fromInclusive && it.transactionDate < toExclusive &&
             visible(it, walletId, includedIds)
     }
 
-    fun totals(transactions: List<TransactionEntity>): Totals = Totals(
+    fun totals(transactions: List<Transaction>): Totals = Totals(
         income = transactions.asSequence().filter { it.type == LedgerType.INCOME }
             .fold(0L) { sum, row -> Math.addExact(sum, row.amount) },
         expense = transactions.asSequence().filter { it.type == LedgerType.EXPENSE }
@@ -60,7 +60,7 @@ object FinanceMath {
     )
 
     fun categoryTotals(
-        transactions: List<TransactionEntity>,
+        transactions: List<Transaction>,
         type: String,
         parentById: Map<String, String?>
     ): Map<String, Long> = transactions.asSequence()

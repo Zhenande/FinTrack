@@ -3,7 +3,8 @@ package com.lieumanh.fintracking.data.repository
 import androidx.room.withTransaction
 import com.lieumanh.fintracking.data.local.AppDatabase
 import com.lieumanh.fintracking.data.local.CategoryEntity
-import com.lieumanh.fintracking.data.local.LedgerType
+import com.lieumanh.fintracking.domain.model.LedgerType
+import com.lieumanh.fintracking.data.mapper.toDomain
 import com.lieumanh.fintracking.data.local.TransactionEntity
 import com.lieumanh.fintracking.data.local.WalletEntity
 import com.lieumanh.fintracking.domain.FinanceMath
@@ -70,8 +71,8 @@ class FinanceRepository(
         require(existing == null || existing.createdAt == wallet.createdAt) { "Wallet identity cannot change" }
         val updated = wallet.copy(updatedAt = System.currentTimeMillis())
         val transactions = dao.allTransactions()
-        FinanceMath.balance(updated, transactions)
-        FinanceMath.totalBalance(wallets.filterNot { it.id == wallet.id } + updated, transactions)
+        FinanceMath.balance(updated.toDomain(), transactions.map { it.toDomain() })
+        FinanceMath.totalBalance((wallets.filterNot { it.id == wallet.id } + updated).map { it.toDomain() }, transactions.map { it.toDomain() })
         dao.putWallet(updated)
     }
 
@@ -123,16 +124,18 @@ class FinanceRepository(
         }
         val updated = transaction.copy(updatedAt = System.currentTimeMillis())
         val prospective = transactions.filterNot { it.id == transaction.id } + updated
-        wallets.forEach { FinanceMath.balance(it, prospective) }
-        FinanceMath.totalBalance(wallets, prospective)
+        val prospectiveDomain = prospective.map { it.toDomain() }
+        wallets.forEach { FinanceMath.balance(it.toDomain(), prospectiveDomain) }
+        FinanceMath.totalBalance(wallets.map { it.toDomain() }, prospectiveDomain)
         dao.putTransaction(updated)
     }
 
     suspend fun deleteTransaction(transaction: TransactionEntity) = database.withTransaction {
         val remaining = dao.allTransactions().filterNot { it.id == transaction.id }
         val wallets = dao.allWallets()
-        wallets.forEach { FinanceMath.balance(it, remaining) }
-        FinanceMath.totalBalance(wallets, remaining)
+        val remainingDomain = remaining.map { it.toDomain() }
+        wallets.forEach { FinanceMath.balance(it.toDomain(), remainingDomain) }
+        FinanceMath.totalBalance(wallets.map { it.toDomain() }, remainingDomain)
         dao.deleteTransaction(transaction)
     }
 

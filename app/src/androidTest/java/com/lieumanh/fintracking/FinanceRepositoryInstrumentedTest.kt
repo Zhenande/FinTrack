@@ -5,13 +5,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lieumanh.fintracking.data.local.AppDatabase
 import com.lieumanh.fintracking.data.local.CategoryEntity
-import com.lieumanh.fintracking.data.local.LedgerType
+import com.lieumanh.fintracking.domain.model.LedgerType
 import com.lieumanh.fintracking.data.local.TransactionEntity
 import com.lieumanh.fintracking.data.local.WalletEntity
 import com.lieumanh.fintracking.data.repository.AppPreferences
 import com.lieumanh.fintracking.data.repository.AppSettings
 import com.lieumanh.fintracking.data.repository.FinanceRepository
 import com.lieumanh.fintracking.data.repository.LedgerSnapshot
+import com.lieumanh.fintracking.data.mapper.toDomain
 import com.lieumanh.fintracking.domain.FinanceMath
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -70,7 +71,8 @@ class FinanceRepositoryInstrumentedTest {
             repository.saveTransaction(repayment)
             suspend fun balances(): Pair<Long, Long> {
                 val rows = db.financeDao().allTransactions()
-                return FinanceMath.balance(bank, rows) to FinanceMath.balance(card, rows)
+                return FinanceMath.balance(bank.toDomain(), rows.map { it.toDomain() }) to
+                    FinanceMath.balance(card.toDomain(), rows.map { it.toDomain() })
             }
             assertEquals(9_500_000L to 0L, balances())
             repository.saveTransaction(repayment.copy(amount = 300_000))

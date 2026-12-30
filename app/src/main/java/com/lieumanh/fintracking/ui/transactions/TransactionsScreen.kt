@@ -1,5 +1,7 @@
 package com.lieumanh.fintracking.ui.transactions
 
+import com.lieumanh.fintracking.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +25,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -39,14 +43,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.lieumanh.fintracking.data.local.CategoryEntity
-import com.lieumanh.fintracking.data.local.LedgerType
-import com.lieumanh.fintracking.data.local.TransactionEntity
-import com.lieumanh.fintracking.data.local.WalletEntity
+import com.lieumanh.fintracking.domain.model.Category
+import com.lieumanh.fintracking.domain.model.LedgerType
+import com.lieumanh.fintracking.domain.model.Transaction
+import com.lieumanh.fintracking.domain.model.Wallet
 import com.lieumanh.fintracking.domain.FinanceMath
 import com.lieumanh.fintracking.ui.components.AmountField
 import com.lieumanh.fintracking.ui.components.ChoiceField
@@ -58,8 +64,8 @@ import com.lieumanh.fintracking.ui.components.FinanceIcon
 import com.lieumanh.fintracking.ui.components.MoneyText
 import com.lieumanh.fintracking.ui.components.PeriodPicker
 import com.lieumanh.fintracking.ui.components.SummaryCard
-import com.lieumanh.fintracking.ui.components.categoryName
-import com.lieumanh.fintracking.ui.components.categoryDisplayName
+import com.lieumanh.fintracking.ui.formatting.categoryName
+import com.lieumanh.fintracking.ui.formatting.categoryDisplayName
 import com.lieumanh.fintracking.ui.components.money
 import com.lieumanh.fintracking.ui.theme.LocalLanguage
 import com.lieumanh.fintracking.ui.theme.tr
@@ -73,9 +79,9 @@ import java.util.UUID
 
 @Composable
 fun TransactionsScreen(
-    wallets: List<WalletEntity>,
-    categories: List<CategoryEntity>,
-    transactions: List<TransactionEntity>,
+    wallets: List<Wallet>,
+    categories: List<Category>,
+    transactions: List<Transaction>,
     selectedWalletId: String?,
     initialCategoryId: String?,
     style: String,
@@ -83,82 +89,97 @@ fun TransactionsScreen(
     onOpen: (String) -> Unit,
     initialRange: DateRange? = null
 ) {
-    val month = YearMonth.now()
-    var range by rememberSaveable(initialRange, stateSaver = DateRangeSaver) {
-        mutableStateOf(initialRange ?: DateRange(month.atDay(1), month.atEndOfMonth()))
-    }
-    var search by rememberSaveable { mutableStateOf("") }
-    var type by rememberSaveable { mutableStateOf("ALL") }
-    var categoryId by rememberSaveable(initialCategoryId) { mutableStateOf(initialCategoryId) }
+    val model: TransactionsViewModel = viewModel()
     val language = LocalLanguage.current
-    val selectedWallet = wallets.firstOrNull { it.id == selectedWalletId }
-    val includedIds = wallets.filter { it.includeInTotal }.map { it.id }.toSet()
-    val periodRows = FinanceMath.filtered(
-        transactions, selectedWalletId, includedIds, range.fromMillis, range.toExclusiveMillis
-    )
-    val rows = periodRows.filter { row ->
-        (type == "ALL" || row.type == type) &&
-            (categoryId == null || row.categoryId == categoryId ||
-                categories.firstOrNull { it.id == row.categoryId }?.parentId == categoryId) &&
-            (search.isBlank() ||
-                row.note.contains(search, ignoreCase = true) ||
-                wallets.any { it.id in listOf(row.sourceWalletId, row.destinationWalletId) &&
-                    it.name.contains(search, ignoreCase = true) } ||
-                categories.firstOrNull { it.id == row.categoryId }?.let {
-                    it.name.contains(search, ignoreCase = true) ||
-                        categoryDisplayName(it, language).contains(search, ignoreCase = true)
-                } == true)
+    LaunchedEffect(model, wallets, categories, transactions, selectedWalletId,
+        style, language, initialCategoryId, initialRange) {
+        model.setSources(wallets, categories, transactions, selectedWalletId,
+            style, language, initialCategoryId, initialRange)
     }
-    val totals = FinanceMath.totals(rows)
-    val grouped = rows.groupBy {
-        Instant.ofEpochMilli(it.transactionDate).atZone(ZoneId.systemDefault()).toLocalDate()
+    val state by model.uiState.collectAsStateWithLifecycle()
+    if (!state.ready) {
+        CircularProgressIndicator()
+    } else {
+        TransactionsContent(
+            state = state,
+            onSelectWallet = onSelectWallet,
+            onOpen = onOpen,
+            onRange = model::setRange,
+            onSearch = model::setSearch,
+            onType = model::setType,
+            onCategory = model::setCategory
+        )
     }
+}
+
+@Composable
+fun TransactionsContent(
+    state: TransactionsUiState,
+    onSelectWallet: (String?) -> Unit,
+    onOpen: (String) -> Unit,
+    onRange: (DateRange) -> Unit,
+    onSearch: (String) -> Unit,
+    onType: (String) -> Unit,
+    onCategory: (String?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val wallets = state.wallets
+    val categories = state.categories
+    val selectedWalletId = state.selectedWalletId
+    val selectedWallet = state.selectedWallet
+    val style = state.style
+    val range = state.range
+    val search = state.search
+    val type = state.type
+    val categoryId = state.categoryId
+    val rows = state.rows
+    val grouped = state.grouped
+    val totals = state.totals
+    val currentBalance = state.currentBalance
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp
+            start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp
         ),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         item {
-            Text(tr("Transactions", "Giao dịch"), style = MaterialTheme.typography.headlineSmall,
+            Text(tr(R.string.app_transactions), style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold)
         }
         item {
             ChoiceField(
-                tr("Wallet", "Ví"), selectedWallet,
-                listOf<WalletEntity?>(null) + wallets,
-                { it?.name ?: tr("Total Wallet", "Tổng ví") },
+                tr(R.string.app_wallet), selectedWallet,
+                listOf<Wallet?>(null) + wallets,
+                { it?.name ?: tr(R.string.app_total_wallet) },
                 { onSelectWallet(it?.id) },
-                emptyLabel = tr("Total Wallet", "Tổng ví")
+                emptyLabel = tr(R.string.app_total_wallet)
             )
         }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(15.dp)) {
-                    Text(tr("Current balance", "Số dư hiện tại"), style = MaterialTheme.typography.labelMedium)
-                    Text(money(if (selectedWallet == null)
-                        FinanceMath.totalBalance(wallets, transactions)
-                        else FinanceMath.balance(selectedWallet, transactions), style),
+                    Text(tr(R.string.app_current_balance), style = MaterialTheme.typography.labelMedium)
+                    Text(money(currentBalance, style),
                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
             }
         }
-        item { PeriodPicker(range, { range = it }) }
+        item { PeriodPicker(range, onRange) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SummaryCard(tr("Income", "Thu nhập"), totals.income, style, LedgerType.INCOME, Modifier.weight(1f))
-                SummaryCard(tr("Expense", "Chi tiêu"), totals.expense, style, LedgerType.EXPENSE, Modifier.weight(1f))
+                SummaryCard(tr(R.string.app_income), totals.income, style, LedgerType.INCOME, Modifier.weight(1f))
+                SummaryCard(tr(R.string.app_expense), totals.expense, style, LedgerType.EXPENSE, Modifier.weight(1f))
             }
         }
         item {
-            Text(tr("Net cash flow", "Dòng tiền ròng") + ": " + money(totals.net, style),
+            Text(tr(R.string.app_net_cash_flow) + ": " + money(totals.net, style),
                 style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         }
         item {
             OutlinedTextField(
-                search, { search = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(tr("Search note, category or wallet", "Tìm ghi chú, danh mục hoặc ví")) },
+                search, onSearch, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text(tr(R.string.app_search_note_category_or_wallet)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
             )
         }
@@ -166,33 +187,32 @@ fun TransactionsScreen(
             androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(listOf("ALL", LedgerType.EXPENSE, LedgerType.INCOME, LedgerType.TRANSFER)) { option ->
                     FilterChip(type == option, onClick = {
-                        type = option
-                        if (option == LedgerType.TRANSFER) categoryId = null
+                        onType(option)
                     },
                         label = { Text(when (option) {
-                            LedgerType.EXPENSE -> tr("Expense", "Chi tiêu")
-                            LedgerType.INCOME -> tr("Income", "Thu nhập")
-                            LedgerType.TRANSFER -> tr("Transfer", "Chuyển tiền")
-                            else -> tr("All", "Tất cả")
+                            LedgerType.EXPENSE -> tr(R.string.app_expense)
+                            LedgerType.INCOME -> tr(R.string.app_income)
+                            LedgerType.TRANSFER -> tr(R.string.app_transfer)
+                            else -> tr(R.string.app_all)
                         }) })
                 }
             }
         }
         if (type != LedgerType.TRANSFER) item {
             val options = categories.filter { type == "ALL" || it.type == type }
-            ChoiceField(tr("Category filter", "Lọc danh mục"),
+            ChoiceField(tr(R.string.app_category_filter),
                 options.firstOrNull { it.id == categoryId }, options,
-                { categoryName(it) }, { categoryId = it.id },
-                emptyLabel = tr("All categories", "Mọi danh mục"))
+                { categoryName(it) }, { onCategory(it.id) },
+                emptyLabel = tr(R.string.app_all_categories))
         }
         if (categoryId != null) item {
-            TextButton(onClick = { categoryId = null }) {
-                Text(tr("Clear category filter", "Xóa lọc danh mục"))
+            TextButton(onClick = { onCategory(null) }) {
+                Text(tr(R.string.app_clear_category_filter))
             }
         }
         if (rows.isEmpty()) item {
-            EmptyMessage(tr("No transactions", "Chưa có giao dịch"),
-                tr("Add a transaction or change the filters.", "Thêm giao dịch hoặc đổi bộ lọc."))
+            EmptyMessage(tr(R.string.app_no_transactions),
+                tr(R.string.app_add_a_transaction_or_change_the_filters))
         }
         grouped.forEach { (date, dayRows) ->
             item(key = "day_$date") {
@@ -212,9 +232,9 @@ fun TransactionsScreen(
 
 @Composable
 fun TransactionRow(
-    row: TransactionEntity,
-    wallets: List<WalletEntity>,
-    categories: List<CategoryEntity>,
+    row: Transaction,
+    wallets: List<Wallet>,
+    categories: List<Category>,
     selectedWalletId: String?,
     style: String,
     onClick: () -> Unit
@@ -223,13 +243,13 @@ fun TransactionRow(
     val source = wallets.firstOrNull { it.id == row.sourceWalletId }
     val destination = wallets.firstOrNull { it.id == row.destinationWalletId }
     val title = if (row.type == LedgerType.TRANSFER) {
-        tr("Transfer", "Chuyển tiền")
+        tr(R.string.app_transfer)
     } else categoryName(category)
     val detail = when (row.type) {
         LedgerType.TRANSFER -> if (selectedWalletId == row.destinationWalletId)
-            tr("From", "Từ") + " " + (source?.name ?: "")
+            tr(R.string.app_from) + " " + (source?.name ?: "")
         else if (selectedWalletId == row.sourceWalletId)
-            tr("To", "Đến") + " " + (destination?.name ?: "")
+            tr(R.string.app_to) + " " + (destination?.name ?: "")
         else (source?.name ?: "") + " → " + (destination?.name ?: "")
         LedgerType.INCOME -> destination?.name ?: ""
         else -> source?.name ?: ""
@@ -264,12 +284,12 @@ fun TransactionRow(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionForm(
-    existing: TransactionEntity?,
+    existing: Transaction?,
     duplicate: Boolean,
-    wallets: List<WalletEntity>,
-    categories: List<CategoryEntity>,
+    wallets: List<Wallet>,
+    categories: List<Category>,
     lastWalletId: String?,
-    onSave: (TransactionEntity, () -> Unit) -> Unit,
+    onSave: (Transaction, () -> Unit) -> Unit,
     onAddWallet: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -307,11 +327,11 @@ fun TransactionForm(
     }
     val pickedCategory = categories.firstOrNull { it.id == categoryId }
     val selectedCategory = pickedCategory?.takeIf { it.type == type }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (duplicate) tr("Duplicate transaction", "Nhân bản giao dịch")
-            else if (existing == null) tr("Add transaction", "Thêm giao dịch")
-            else tr("Edit transaction", "Sửa giao dịch"),
+        Text(if (duplicate) tr(R.string.app_duplicate_transaction)
+            else if (existing == null) tr(R.string.app_add_transaction)
+            else tr(R.string.app_edit_transaction),
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf(LedgerType.EXPENSE, LedgerType.INCOME, LedgerType.TRANSFER).forEach { option ->
@@ -323,20 +343,20 @@ fun TransactionForm(
                     }
                 },
                     label = { Text(when (option) {
-                        LedgerType.EXPENSE -> tr("Expense", "Chi tiêu")
-                        LedgerType.INCOME -> tr("Income", "Thu nhập")
-                        else -> tr("Transfer", "Chuyển tiền")
+                        LedgerType.EXPENSE -> tr(R.string.app_expense)
+                        LedgerType.INCOME -> tr(R.string.app_income)
+                        else -> tr(R.string.app_transfer)
                     }) })
             }
         }
-        AmountField(amount, { amount = it }, tr("Amount", "Số tiền"), autoFocus = true)
+        AmountField(amount, { amount = it }, tr(R.string.app_amount), autoFocus = true)
         if (activeWallets.isEmpty()) {
-            EmptyMessage(tr("A wallet is required", "Cần có ví"),
-                tr("Create a wallet before adding a transaction.", "Tạo ví trước khi thêm giao dịch."))
-            Button(onClick = onAddWallet) { Text(tr("Add wallet", "Thêm ví")) }
+            EmptyMessage(tr(R.string.app_a_wallet_is_required),
+                tr(R.string.app_create_a_wallet_before_adding_a_transaction))
+            Button(onClick = onAddWallet) { Text(tr(R.string.app_add_wallet)) }
         } else {
             if (type == LedgerType.EXPENSE || type == LedgerType.TRANSFER) {
-                ChoiceField(tr("From wallet", "Từ ví"), activeWallets.firstOrNull { it.id == sourceId },
+                ChoiceField(tr(R.string.app_from_wallet), activeWallets.firstOrNull { it.id == sourceId },
                     activeWallets, { it.name }, {
                         sourceId = it.id
                         if (type == LedgerType.TRANSFER && destinationId == it.id) {
@@ -347,11 +367,11 @@ fun TransactionForm(
             if (type == LedgerType.INCOME || type == LedgerType.TRANSFER) {
                 val destinations = if (type == LedgerType.TRANSFER)
                     activeWallets.filter { it.id != sourceId } else activeWallets
-                ChoiceField(tr("To wallet", "Đến ví"), destinations.firstOrNull { it.id == destinationId },
+                ChoiceField(tr(R.string.app_to_wallet), destinations.firstOrNull { it.id == destinationId },
                     destinations, { it.name }, { destinationId = it.id })
             }
             if (type != LedgerType.TRANSFER) {
-                ChoiceField(tr("Category", "Danh mục"), selectedCategory,
+                ChoiceField(tr(R.string.app_category), selectedCategory,
                     availableCategories, { categoryName(it) }, { categoryId = it.id })
             }
         }
@@ -364,13 +384,13 @@ fun TransactionForm(
                 Text(dateTime.format(DateTimeFormatter.ofPattern("HH:mm")))
             }
         }
-        OutlinedTextField(note, { note = it }, label = { Text(tr("Note (optional)", "Ghi chú (tùy chọn)")) },
+        OutlinedTextField(note, { note = it }, label = { Text(tr(R.string.app_note_optional)) },
             modifier = Modifier.fillMaxWidth(), maxLines = 3)
-        if (error) Text(tr("Check the amount, wallet and category.", "Kiểm tra số tiền, ví và danh mục."),
+        if (error) Text(tr(R.string.app_check_the_amount_wallet_and_category),
             color = MaterialTheme.colorScheme.error)
         Spacer(Modifier.padding(top = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(tr("Cancel", "Hủy")) }
+            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(tr(R.string.app_cancel)) }
             Button(onClick = {
                 if (saving) return@Button
                 val value = amount.toLongOrNull()
@@ -383,7 +403,7 @@ fun TransactionForm(
                 else {
                     val now = System.currentTimeMillis()
                     saving = true
-                    onSave(TransactionEntity(
+                    onSave(Transaction(
                         id = if (duplicate) UUID.randomUUID().toString() else existing?.id ?: UUID.randomUUID().toString(),
                         type = type, amount = value,
                         sourceWalletId = if (type == LedgerType.INCOME) null else sourceId,
@@ -397,28 +417,28 @@ fun TransactionForm(
                     }
                 }
             }, modifier = Modifier.weight(1f), enabled = activeWallets.isNotEmpty() && !saving) {
-                Text(tr("Save", "Lưu"))
+                Text(tr(R.string.app_save))
             }
         }
     }
     if (timeOpen) AlertDialog(
         onDismissRequest = { timeOpen = false },
-        title = { Text(tr("Select time", "Chọn giờ")) },
+        title = { Text(tr(R.string.app_select_time)) },
         text = { TimePicker(state = timeState) },
         confirmButton = { TextButton(onClick = {
             dateMillis = LocalDateTime.of(dateTime.toLocalDate(), java.time.LocalTime.of(timeState.hour, timeState.minute))
                 .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             timeOpen = false
-        }) { Text(tr("OK", "Đồng ý")) } },
-        dismissButton = { TextButton(onClick = { timeOpen = false }) { Text(tr("Cancel", "Hủy")) } }
+        }) { Text(tr(R.string.app_ok)) } },
+        dismissButton = { TextButton(onClick = { timeOpen = false }) { Text(tr(R.string.app_cancel)) } }
     )
 }
 
 @Composable
 fun TransactionDetails(
-    transaction: TransactionEntity,
-    wallets: List<WalletEntity>,
-    categories: List<CategoryEntity>,
+    transaction: Transaction,
+    wallets: List<Wallet>,
+    categories: List<Category>,
     style: String,
     onEdit: () -> Unit,
     onDuplicate: () -> Unit,
@@ -429,37 +449,37 @@ fun TransactionDetails(
     val source = wallets.firstOrNull { it.id == transaction.sourceWalletId }
     val destination = wallets.firstOrNull { it.id == transaction.destinationWalletId }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("Transaction details", "Chi tiết giao dịch"),
+        Text(tr(R.string.app_transaction_details),
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         FinanceIcon(category?.icon ?: "transfer", category?.color ?: 0xFF5E82A3)
-        Text(if (transaction.type == LedgerType.TRANSFER) tr("Transfer", "Chuyển tiền")
+        Text(if (transaction.type == LedgerType.TRANSFER) tr(R.string.app_transfer)
             else categoryName(category), style = MaterialTheme.typography.titleLarge)
         MoneyText(transaction.amount, style, transaction.type)
         Text(Instant.ofEpochMilli(transaction.transactionDate).atZone(ZoneId.systemDefault())
             .format(DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm")))
-        if (source != null) Text(tr("From", "Từ") + ": " + source.name)
-        if (destination != null) Text(tr("To", "Đến") + ": " + destination.name)
+        if (source != null) Text(tr(R.string.app_from) + ": " + source.name)
+        if (destination != null) Text(tr(R.string.app_to) + ": " + destination.name)
         if (transaction.note.isNotBlank()) Text(transaction.note)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onEdit) {
                 Icon(Icons.Default.Edit, contentDescription = null)
-                Text(tr("Edit", "Sửa"))
+                Text(tr(R.string.app_edit))
             }
             if (transaction.type != LedgerType.TRANSFER) OutlinedButton(onClick = onDuplicate) {
                 Icon(Icons.Default.ContentCopy, contentDescription = null)
-                Text(tr("Duplicate", "Nhân bản"))
+                Text(tr(R.string.app_duplicate))
             }
             OutlinedButton(onClick = { confirmDelete = true }) {
                 Icon(Icons.Default.Delete, contentDescription = null)
-                Text(tr("Delete", "Xóa"))
+                Text(tr(R.string.app_delete))
             }
         }
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text(tr("Delete transaction?", "Xóa giao dịch?")) },
-        text = { Text(tr("Balances and reports will update.", "Số dư và báo cáo sẽ cập nhật.")) },
-        confirmButton = { Button(onClick = { confirmDelete = false; onDelete() }) { Text(tr("Delete", "Xóa")) } },
-        dismissButton = { OutlinedButton(onClick = { confirmDelete = false }) { Text(tr("Cancel", "Hủy")) } }
+        title = { Text(tr(R.string.app_delete_transaction)) },
+        text = { Text(tr(R.string.app_balances_and_reports_will_update)) },
+        confirmButton = { Button(onClick = { confirmDelete = false; onDelete() }) { Text(tr(R.string.app_delete)) } },
+        dismissButton = { OutlinedButton(onClick = { confirmDelete = false }) { Text(tr(R.string.app_cancel)) } }
     )
 }

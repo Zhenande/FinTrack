@@ -1,5 +1,7 @@
 package com.lieumanh.fintracking.ui.components
 
+import com.lieumanh.fintracking.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,47 +52,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.lieumanh.fintracking.data.local.CategoryEntity
 import com.lieumanh.fintracking.ui.theme.ExpenseRed
 import com.lieumanh.fintracking.ui.theme.TransferBlue
-import com.lieumanh.fintracking.ui.theme.LocalLanguage
 import com.lieumanh.fintracking.ui.theme.tr
-import java.text.NumberFormat
-import java.util.Locale
-
-fun money(amount: Long, style: String = "SYMBOL"): String {
-    val number = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(amount)
-    return if (style == "CODE") "$number VND" else "$number ₫"
-}
-
-fun categoryDisplayName(category: CategoryEntity?, language: String): String {
-    if (category == null) return if (language == "VI") "Chuyển tiền" else "Transfer"
-    val names = mapOf(
-        "food" to ("Food and drinks" to "Ăn uống"),
-        "groceries" to ("Groceries" to "Tạp hóa"),
-        "transport" to ("Transportation" to "Đi lại"),
-        "shopping" to ("Shopping" to "Mua sắm"),
-        "housing" to ("Housing" to "Nhà ở"),
-        "utilities" to ("Utilities" to "Hóa đơn"),
-        "health" to ("Healthcare" to "Sức khỏe"),
-        "family" to ("Family" to "Gia đình"),
-        "entertainment" to ("Entertainment" to "Giải trí"),
-        "education" to ("Education" to "Giáo dục"),
-        "pets" to ("Pets" to "Thú cưng"),
-        "other_expense" to ("Other expenses" to "Chi khác"),
-        "salary" to ("Salary" to "Lương"),
-        "bonus" to ("Bonus" to "Thưởng"),
-        "interest" to ("Interest" to "Lãi"),
-        "gifts" to ("Gifts" to "Quà tặng"),
-        "other_income" to ("Other income" to "Thu khác")
-    )
-    val label = category.systemKey?.let { names[it] }
-    return if (label == null) category.name else if (language == "VI") label.second else label.first
-}
-
-@Composable
-fun categoryName(category: CategoryEntity?): String =
-    categoryDisplayName(category, LocalLanguage.current)
 
 fun financeIcon(name: String): ImageVector = when (name) {
     "restaurant" -> Icons.Default.LocalDining
@@ -133,7 +97,7 @@ fun MoneyText(amount: Long, style: String, kind: String, modifier: Modifier = Mo
         else -> MaterialTheme.colorScheme.onSurface
     }
     val prefix = if (kind == "INCOME") "+" else if (kind == "EXPENSE") "−" else ""
-    Text(prefix + money(kotlin.math.abs(amount), style), color = color,
+    Text(prefix + moneyMagnitude(amount, style), color = color,
         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = modifier)
 }
 
@@ -188,7 +152,7 @@ fun <T> ChoiceField(
     text: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    emptyLabel: String = tr("Select", "Chọn")
+    emptyLabel: String = tr(R.string.app_select)
 ) {
     AppDropdown(
         label = label,

@@ -1,14 +1,17 @@
 package com.lieumanh.fintracking
 
-import com.lieumanh.fintracking.data.local.CategoryEntity
-import com.lieumanh.fintracking.data.local.LedgerType
-import com.lieumanh.fintracking.data.local.TransactionEntity
-import com.lieumanh.fintracking.data.local.WalletEntity
+import com.lieumanh.fintracking.domain.model.Category
+import com.lieumanh.fintracking.domain.model.LedgerType
+import com.lieumanh.fintracking.domain.model.Transaction
+import com.lieumanh.fintracking.domain.model.Wallet
 import com.lieumanh.fintracking.data.repository.AppSettings
 import com.lieumanh.fintracking.data.repository.BackupValidator
 import com.lieumanh.fintracking.data.repository.FinanceRepository
 import com.lieumanh.fintracking.data.repository.LedgerSnapshot
+import com.lieumanh.fintracking.data.mapper.toEntity
 import com.lieumanh.fintracking.domain.FinanceMath
+import com.lieumanh.fintracking.domain.LedgerValidationException
+import com.lieumanh.fintracking.domain.LedgerValidationReason
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -96,30 +99,30 @@ class FinanceMathTest {
 
     @Test fun invalidTransfersAndBackupsAreRejected() {
         assertThrows(IllegalArgumentException::class.java) {
-            FinanceRepository.validateTransaction(transfer(100, "bank", "bank"),
-                listOf(bank, cash), listOf(food, salary))
+            FinanceRepository.validateTransaction(transfer(100, "bank", "bank").toEntity(),
+                listOf(bank, cash).map { it.toEntity() }, listOf(food, salary).map { it.toEntity() })
         }
         assertThrows(IllegalArgumentException::class.java) {
-            FinanceRepository.validateTransaction(transfer(0, "bank", "cash"),
-                listOf(bank, cash), listOf(food, salary))
+            FinanceRepository.validateTransaction(transfer(0, "bank", "cash").toEntity(),
+                listOf(bank, cash).map { it.toEntity() }, listOf(food, salary).map { it.toEntity() })
         }
         assertThrows(IllegalArgumentException::class.java) {
             BackupValidator.validate(LedgerSnapshot(
-                listOf(bank, cash), listOf(food, salary),
-                listOf(expense(10, "missing")), AppSettings()
+                listOf(bank, cash).map { it.toEntity() }, listOf(food, salary).map { it.toEntity() },
+                listOf(expense(10, "missing").toEntity()), AppSettings()
             ))
         }
         assertThrows(IllegalArgumentException::class.java) {
             BackupValidator.validate(LedgerSnapshot(
-                listOf(bank, bank), listOf(food, salary), emptyList(), AppSettings()
+                listOf(bank, bank).map { it.toEntity() }, listOf(food, salary).map { it.toEntity() }, emptyList(), AppSettings()
             ))
         }
     }
 
     @Test fun backupAcceptsAValidLedgerAndRejectsBrokenSettings() {
         val valid = LedgerSnapshot(
-            listOf(bank, cash), listOf(food, salary),
-            listOf(expense(100, "bank"), transfer(50, "bank", "cash")),
+            listOf(bank, cash).map { it.toEntity() }, listOf(food, salary).map { it.toEntity() },
+            listOf(expense(100, "bank"), transfer(50, "bank", "cash")).map { it.toEntity() },
             AppSettings(lastWalletId = bank.id)
         )
         BackupValidator.validate(valid)
@@ -131,13 +134,14 @@ class FinanceMathTest {
     @Test fun transactionRelationshipsRejectWrongCategoryAndTransferCategory() {
         assertThrows(IllegalArgumentException::class.java) {
             FinanceRepository.validateTransaction(
-                income(100, "bank").copy(categoryId = food.id), listOf(bank), listOf(food, salary)
+                income(100, "bank").copy(categoryId = food.id).toEntity(),
+                listOf(bank.toEntity()), listOf(food, salary).map { it.toEntity() }
             )
         }
         assertThrows(IllegalArgumentException::class.java) {
             FinanceRepository.validateTransaction(
-                transfer(100, "bank", "cash").copy(categoryId = food.id),
-                listOf(bank, cash), listOf(food, salary)
+                transfer(100, "bank", "cash").copy(categoryId = food.id).toEntity(),
+                listOf(bank, cash).map { it.toEntity() }, listOf(food, salary).map { it.toEntity() }
             )
         }
     }
@@ -147,7 +151,7 @@ class FinanceMathTest {
         val cash = wallet("cash", 2_000_000)
         val credit = wallet("credit", 0, "CREDIT")
         val wallets = listOf(bank, cash, credit)
-        var rows = emptyList<TransactionEntity>()
+        var rows = emptyList<Transaction>()
         fun verify(bankBalance: Long, cashBalance: Long, creditBalance: Long,
                    total: Long, income: Long, expense: Long) {
             assertEquals(bankBalance, FinanceMath.balance(bank, rows))
@@ -216,23 +220,32 @@ class FinanceMathTest {
         assertEquals(com.lieumanh.fintracking.domain.Totals(), FinanceMath.totals(emptyList()))
     }
 
-    private fun wallet(id: String, opening: Long, type: String = "BANK") = WalletEntity(
+    @Test fun invalidTransactionReportsTypedReason() {
+        val error = assertThrows(LedgerValidationException::class.java) {
+            FinanceRepository.validateTransaction(transfer(0, "bank", "cash").toEntity(),
+                listOf(bank, cash).map { it.toEntity() },
+                listOf(food, salary).map { it.toEntity() })
+        }
+        assertEquals(LedgerValidationReason.AMOUNT_NOT_POSITIVE, error.reason)
+    }
+
+    private fun wallet(id: String, opening: Long, type: String = "BANK") = Wallet(
         id, id, type, "wallet", 0xFF219653, opening, null, true, 0, false, 0, 0
     )
 
-    private fun category(id: String, type: String) = CategoryEntity(
+    private fun category(id: String, type: String) = Category(
         id, id, type, null, "more", 0xFF219653, 0, false, null, 0, 0
     )
 
-    private fun income(amount: Long, destination: String) = TransactionEntity(
+    private fun income(amount: Long, destination: String) = Transaction(
         "income", LedgerType.INCOME, amount, null, destination, salary.id, "", 1, 0, 0
     )
 
-    private fun expense(amount: Long, source: String) = TransactionEntity(
+    private fun expense(amount: Long, source: String) = Transaction(
         "expense", LedgerType.EXPENSE, amount, source, null, food.id, "", 1, 0, 0
     )
 
-    private fun transfer(amount: Long, source: String, destination: String) = TransactionEntity(
+    private fun transfer(amount: Long, source: String, destination: String) = Transaction(
         "transfer", LedgerType.TRANSFER, amount, source, destination, null, "", 1, 0, 0
     )
 }

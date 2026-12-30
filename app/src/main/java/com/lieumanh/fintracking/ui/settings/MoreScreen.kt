@@ -1,5 +1,7 @@
 package com.lieumanh.fintracking.ui.settings
 
+import com.lieumanh.fintracking.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,53 +52,53 @@ fun MoreScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp
+            start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Text(tr("More", "Thêm"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(tr(R.string.app_more), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
-        item { MenuRow(Icons.Default.Category, tr("Global categories", "Danh mục chung"), onCategories) }
-        item { MenuRow(Icons.Default.Archive, tr("Archived wallets", "Ví đã lưu trữ"), onArchivedWallets) }
-        item { MenuRow(Icons.Default.Archive, tr("Archived categories", "Danh mục đã lưu trữ"), onArchivedCategories) }
+        item { MenuRow(Icons.Default.Category, tr(R.string.app_global_categories), onCategories) }
+        item { MenuRow(Icons.Default.Archive, tr(R.string.app_archived_wallets), onArchivedWallets) }
+        item { MenuRow(Icons.Default.Archive, tr(R.string.app_archived_categories), onArchivedCategories) }
         item {
-            Text(tr("Preferences", "Tùy chọn"), style = MaterialTheme.typography.titleMedium,
+            Text(tr(R.string.app_preferences), style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
         }
         item {
-            ChoiceField(tr("Theme", "Giao diện"), settings.theme, listOf("SYSTEM", "LIGHT", "DARK"),
+            ChoiceField(tr(R.string.app_theme), settings.theme, listOf("SYSTEM", "LIGHT", "DARK"),
                 { when (it) {
-                    "LIGHT" -> tr("Light", "Sáng")
-                    "DARK" -> tr("Dark", "Tối")
-                    else -> tr("System", "Hệ thống")
+                    "LIGHT" -> tr(R.string.app_light)
+                    "DARK" -> tr(R.string.app_dark)
+                    else -> tr(R.string.app_system)
                 } }, { onSettings(settings.copy(theme = it)) })
         }
         item {
-            ChoiceField(tr("Language", "Ngôn ngữ"), settings.language, listOf("SYSTEM", "EN", "VI"),
+            ChoiceField(tr(R.string.app_language), settings.language, listOf("SYSTEM", "EN", "VI"),
                 { when (it) {
                     "EN" -> "English"
                     "VI" -> "Tiếng Việt"
-                    else -> tr("System", "Hệ thống")
+                    else -> tr(R.string.app_system)
                 } }, { onSettings(settings.copy(language = it)) })
         }
         item {
-            ChoiceField(tr("Currency display", "Hiển thị tiền tệ"), settings.currencyStyle,
+            ChoiceField(tr(R.string.app_currency_display), settings.currencyStyle,
                 listOf("SYMBOL", "CODE"),
                 { if (it == "SYMBOL") "₫" else "VND" },
                 { onSettings(settings.copy(currencyStyle = it)) })
         }
         item {
-            Text(tr("Local data", "Dữ liệu cục bộ"), style = MaterialTheme.typography.titleMedium,
+            Text(tr(R.string.app_local_data), style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
         }
-        item { MenuRow(Icons.Default.FileUpload, tr("Backup data", "Sao lưu dữ liệu"), onBackup) }
-        item { MenuRow(Icons.Default.FileDownload, tr("Restore data", "Khôi phục dữ liệu"), onRestore) }
-        item { MenuRow(Icons.Default.Info, tr("About FinTracking", "Giới thiệu FinTracking")) {
+        item { MenuRow(Icons.Default.FileUpload, tr(R.string.app_backup_data), onBackup) }
+        item { MenuRow(Icons.Default.FileDownload, tr(R.string.app_restore_data), onRestore) }
+        item { MenuRow(Icons.Default.Info, tr(R.string.app_about_fintracking)) {
             aboutOpen = true
         } }
         item {
-            Text(tr("Offline personal finance • version 1.0", "Quản lý chi tiêu ngoại tuyến • phiên bản 1.0"),
+            Text(tr(R.string.app_offline_personal_finance_version_1_0),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -104,11 +106,8 @@ fun MoreScreen(
     if (aboutOpen) AlertDialog(
         onDismissRequest = { aboutOpen = false },
         title = { Text("FinTracking") },
-        text = { Text(tr(
-            "Version 1.0. Your wallets, categories and transactions stay on this device unless you export a local backup.",
-            "Phiên bản 1.0. Ví, danh mục và giao dịch chỉ nằm trên thiết bị này trừ khi bạn xuất bản sao lưu cục bộ."
-        )) },
-        confirmButton = { OutlinedButton(onClick = { aboutOpen = false }) { Text(tr("Close", "Đóng")) } }
+        text = { Text(tr(R.string.app_version_1_0_your_wallets_categories_and_transactions_sta)) },
+        confirmButton = { OutlinedButton(onClick = { aboutOpen = false }) { Text(tr(R.string.app_close)) } }
     )
 }
 

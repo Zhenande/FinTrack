@@ -2,66 +2,70 @@ package com.lieumanh.fintracking
 
 import android.app.Application
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lieumanh.fintracking.data.local.AppDatabase
-import com.lieumanh.fintracking.data.local.CategoryEntity
-import com.lieumanh.fintracking.data.local.TransactionEntity
-import com.lieumanh.fintracking.data.local.WalletEntity
-import com.lieumanh.fintracking.data.repository.AppPreferences
+import com.lieumanh.fintracking.domain.model.Category
+import com.lieumanh.fintracking.domain.model.Transaction
+import com.lieumanh.fintracking.domain.model.Wallet
 import com.lieumanh.fintracking.data.repository.AppSettings
-import com.lieumanh.fintracking.data.repository.BackupCodec
+import com.lieumanh.fintracking.data.repository.BackupDocumentStore
 import com.lieumanh.fintracking.data.repository.FinanceRepository
-import kotlinx.coroutines.Dispatchers
+import com.lieumanh.fintracking.domain.repository.LedgerRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class AppUiState(
-    val wallets: List<WalletEntity> = emptyList(),
-    val categories: List<CategoryEntity> = emptyList(),
-    val transactions: List<TransactionEntity> = emptyList(),
+    val wallets: List<Wallet> = emptyList(),
+    val categories: List<Category> = emptyList(),
+    val transactions: List<Transaction> = emptyList(),
     val settings: AppSettings = AppSettings(),
     val ready: Boolean = false
 )
 
-class MainViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = FinanceRepository(
-        AppDatabase.get(application), AppPreferences(application)
-    )
+class MainViewModel(
+    private val ledger: LedgerRepository,
+    private val repository: FinanceRepository,
+    private val backupDocuments: BackupDocumentStore,
+    private val application: Application
+) : ViewModel() {
 
     val uiState = combine(
-        repository.wallets, repository.categories, repository.transactions, repository.settings
+        ledger.wallets, ledger.categories, ledger.transactions, repository.settings
     ) { wallets, categories, transactions, settings ->
         AppUiState(wallets, categories, transactions, settings, true)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppUiState())
 
-    val messages = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val messages = _messages.asSharedFlow()
+
+    fun showMessage(message: String) { _messages.tryEmit(message) }
 
     init {
-        execute { repository.seedCategories() }
+        execute { ledger.seedCategories() }
     }
 
-    fun saveWallet(wallet: WalletEntity, done: () -> Unit = {}) =
-        execute(done) { repository.saveWallet(wallet) }
+    fun saveWallet(wallet: Wallet, done: () -> Unit = {}) =
+        execute(done) { ledger.saveWallet(wallet) }
 
-    fun saveCategory(category: CategoryEntity, done: () -> Unit = {}) =
-        execute(done) { repository.saveCategory(category) }
+    fun saveCategory(category: Category, done: () -> Unit = {}) =
+        execute(done) { ledger.saveCategory(category) }
 
-    fun saveTransaction(transaction: TransactionEntity, done: () -> Unit = {}, failed: () -> Unit = {}) =
-        execute(done, failed) { repository.saveTransaction(transaction) }
+    fun saveTransaction(transaction: Transaction, done: () -> Unit = {}, failed: () -> Unit = {}) =
+        execute(done, failed) { ledger.saveTransaction(transaction) }
 
-    fun deleteTransaction(transaction: TransactionEntity, done: () -> Unit = {}) =
-        execute(done) { repository.deleteTransaction(transaction) }
+    fun deleteTransaction(transaction: Transaction, done: () -> Unit = {}) =
+        execute(done) { ledger.deleteTransaction(transaction) }
 
-    fun moveWallet(wallet: WalletEntity, direction: Int) =
-        execute { repository.moveWallet(wallet, direction) }
+    fun moveWallet(wallet: Wallet, direction: Int) =
+        execute { ledger.moveWallet(wallet, direction) }
 
-    fun moveCategory(category: CategoryEntity, direction: Int) =
-        execute { repository.moveCategory(category, direction) }
+    fun moveCategory(category: Category, direction: Int) =
+        execute { ledger.moveCategory(category, direction) }
 
     fun updateSettings(settings: AppSettings) =
         execute { repository.updateSettings(settings) }
@@ -70,27 +74,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         updateSettings(uiState.value.settings.copy(lastWalletId = id))
 
     fun export(uri: Uri, done: () -> Unit = {}) = execute(done) {
-        val snapshot = repository.snapshot()
-        val json = withContext(Dispatchers.Default) { BackupCodec.encode(snapshot) }
-        withContext(Dispatchers.IO) {
-            getApplication<Application>().contentResolver.openOutputStream(uri)?.bufferedWriter()
-                ?.use { it.write(json) } ?: error("Cannot write backup")
-        }
+        backupDocuments.write(uri, repository.snapshot())
     }
 
     fun restore(uri: Uri, done: () -> Unit = {}) = execute(done) {
-        val json = withContext(Dispatchers.IO) {
-            getApplication<Application>().contentResolver.openInputStream(uri)?.bufferedReader()
-                ?.use { it.readText() } ?: error("Cannot open backup")
-        }
-        val snapshot = withContext(Dispatchers.Default) { BackupCodec.decode(json) }
-        repository.restore(snapshot)
+        repository.restore(backupDocuments.read(uri))
     }
 
     private fun errorMessage(error: Exception): String {
         val language = uiState.value.settings.language
         val vietnamese = language == "VI" || (language == "SYSTEM" &&
-            getApplication<Application>().resources.configuration.locales[0].language == "vi")
+            application.resources.configuration.locales[0].language == "vi")
         if (!vietnamese) return error.message ?: "Operation failed"
         return when (error.message) {
             "Amount must be positive" -> "Số tiền phải lớn hơn 0"
@@ -113,8 +107,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 block()
                 done()
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
-                messages.emit(errorMessage(error))
+                _messages.emit(errorMessage(error))
                 failed()
             }
         }

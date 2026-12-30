@@ -1,5 +1,7 @@
 package com.lieumanh.fintracking.ui.wallets
 
+import com.lieumanh.fintracking.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -44,8 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.lieumanh.fintracking.data.local.TransactionEntity
-import com.lieumanh.fintracking.data.local.WalletEntity
+import com.lieumanh.fintracking.domain.model.Transaction
+import com.lieumanh.fintracking.domain.model.Wallet
 import com.lieumanh.fintracking.domain.FinanceMath
 import com.lieumanh.fintracking.ui.components.AmountField
 import com.lieumanh.fintracking.ui.components.ChoiceField
@@ -53,6 +56,7 @@ import com.lieumanh.fintracking.ui.components.EmptyMessage
 import com.lieumanh.fintracking.ui.components.FinanceIcon
 import com.lieumanh.fintracking.ui.components.money
 import com.lieumanh.fintracking.ui.theme.tr
+import java.math.BigInteger
 import java.util.UUID
 
 private val walletTypes = listOf("CASH", "BANK", "CREDIT", "EWALLET", "OTHER")
@@ -60,11 +64,11 @@ private val palette = listOf(0xFF219653, 0xFF5E82A3, 0xFF936EC0, 0xFFE29B42, 0xF
 
 @Composable
 fun walletTypeName(type: String): String = when (type) {
-    "CASH" -> tr("Cash", "Tiền mặt")
-    "BANK" -> tr("Bank account", "Tài khoản ngân hàng")
-    "CREDIT" -> tr("Credit card", "Thẻ tín dụng")
-    "EWALLET" -> tr("E-wallet", "Ví điện tử")
-    else -> tr("Other", "Khác")
+    "CASH" -> tr(R.string.app_cash)
+    "BANK" -> tr(R.string.app_bank_account)
+    "CREDIT" -> tr(R.string.app_credit_card)
+    "EWALLET" -> tr(R.string.app_e_wallet)
+    else -> tr(R.string.app_other)
 }
 
 private fun walletIcon(type: String) = when (type) {
@@ -76,27 +80,35 @@ private fun walletIcon(type: String) = when (type) {
 
 @Composable
 fun WalletsScreen(
-    wallets: List<WalletEntity>,
-    transactions: List<TransactionEntity>,
+    wallets: List<Wallet>,
+    transactions: List<Transaction>,
     style: String,
     archived: Boolean,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onOpen: (String) -> Unit,
-    onUpdate: (WalletEntity) -> Unit,
-    onMove: (WalletEntity, Int) -> Unit
+    onUpdate: (Wallet) -> Unit,
+    onMove: (Wallet, Int) -> Unit
 ) {
-    val shown = wallets.filter { it.isArchived == archived }.sortedBy { it.sortOrder }
-    var confirmArchive by remember { mutableStateOf<WalletEntity?>(null) }
+    val shown = remember(wallets, archived) {
+        wallets.filter { it.isArchived == archived }.sortedBy { it.sortOrder }
+    }
+    val balances = remember(wallets, transactions) {
+        wallets.associate { it.id to FinanceMath.balance(it, transactions) }
+    }
+    val totalBalance = remember(wallets, transactions) {
+        FinanceMath.totalBalance(wallets, transactions)
+    }
+    var confirmArchive by remember { mutableStateOf<Wallet?>(null) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp
+            start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Text(if (archived) tr("Archived wallets", "Ví đã lưu trữ") else tr("Wallets", "Ví"),
+            Text(if (archived) tr(R.string.app_archived_wallets) else tr(R.string.app_wallets),
                 style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
         if (!archived) {
@@ -106,10 +118,10 @@ fun WalletsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(18.dp)) {
-                        Text(tr("Total Wallet", "Tổng ví"), style = MaterialTheme.typography.titleMedium)
-                        Text(money(FinanceMath.totalBalance(wallets, transactions), style),
+                        Text(tr(R.string.app_total_wallet), style = MaterialTheme.typography.titleMedium)
+                        Text(money(totalBalance, style),
                             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text(tr("Included wallets, including credit card debt", "Các ví được tính, gồm cả nợ thẻ"),
+                        Text(tr(R.string.app_included_wallets_including_credit_card_debt),
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -117,13 +129,13 @@ fun WalletsScreen(
         }
         if (shown.isEmpty()) item {
             EmptyMessage(
-                if (archived) tr("No archived wallets", "Không có ví đã lưu trữ")
-                else tr("Create your first wallet", "Tạo ví đầu tiên"),
-                tr("Your balances are calculated from transactions.", "Số dư được tính từ các giao dịch.")
+                if (archived) tr(R.string.app_no_archived_wallets)
+                else tr(R.string.app_create_your_first_wallet),
+                tr(R.string.app_your_balances_are_calculated_from_transactions)
             )
         }
         items(shown, key = { it.id }) { wallet ->
-            val balance = FinanceMath.balance(wallet, transactions)
+            val balance = balances.getValue(wallet.id)
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { if (!archived) onOpen(wallet.id) },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -142,10 +154,12 @@ fun WalletsScreen(
                             color = if (balance < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                     }
                     if (wallet.type == "CREDIT") {
+                        val outstanding = BigInteger.valueOf(balance).negate().max(BigInteger.ZERO)
                         Text(
-                            tr("Outstanding", "Dư nợ") + ": " + money((-balance).coerceAtLeast(0), style) +
+                            tr(R.string.app_outstanding) + ": " + money(outstanding, style) +
                                 (wallet.creditLimit?.let {
-                                    "  •  " + tr("Available", "Khả dụng") + ": " + money(it - (-balance).coerceAtLeast(0), style)
+                                    "  •  " + tr(R.string.app_available) + ": " +
+                                        money(BigInteger.valueOf(it).subtract(outstanding), style)
                                 } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(top = 5.dp)
@@ -153,21 +167,21 @@ fun WalletsScreen(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (!archived) {
-                            Text(tr("Include in Total", "Tính vào Tổng ví"), style = MaterialTheme.typography.bodySmall,
+                            Text(tr(R.string.app_include_in_total), style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f))
                             Switch(wallet.includeInTotal, onCheckedChange = {
                                 onUpdate(wallet.copy(includeInTotal = it))
                             })
                         } else Spacer(Modifier.weight(1f))
                         IconButton(onClick = { onMove(wallet, -1) }) {
-                            Icon(Icons.Default.ArrowUpward, contentDescription = tr("Move up", "Lên"))
+                            Icon(Icons.Default.ArrowUpward, contentDescription = tr(R.string.app_move_up))
                         }
                         IconButton(onClick = { onMove(wallet, 1) }) {
-                            Icon(Icons.Default.ArrowDownward, contentDescription = tr("Move down", "Xuống"))
+                            Icon(Icons.Default.ArrowDownward, contentDescription = tr(R.string.app_move_down))
                         }
                         if (!archived) {
                             IconButton(onClick = { onEdit(wallet.id) }) {
-                                Icon(Icons.Default.Edit, contentDescription = tr("Edit", "Sửa"))
+                                Icon(Icons.Default.Edit, contentDescription = tr(R.string.app_edit))
                             }
                         }
                         IconButton(onClick = {
@@ -175,7 +189,7 @@ fun WalletsScreen(
                             else confirmArchive = wallet
                         }) {
                             Icon(if (archived) Icons.Default.Unarchive else Icons.Default.Archive,
-                                contentDescription = if (archived) tr("Restore", "Khôi phục") else tr("Archive", "Lưu trữ"))
+                                contentDescription = if (archived) tr(R.string.app_restore) else tr(R.string.app_archive))
                         }
                     }
                 }
@@ -184,30 +198,30 @@ fun WalletsScreen(
         if (!archived) item {
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Add, contentDescription = null)
-                Text(tr("Add wallet", "Thêm ví"), modifier = Modifier.padding(start = 7.dp))
+                Text(tr(R.string.app_add_wallet), modifier = Modifier.padding(start = 7.dp))
             }
         }
     }
     confirmArchive?.let { wallet ->
         AlertDialog(
             onDismissRequest = { confirmArchive = null },
-            title = { Text(tr("Archive wallet?", "Lưu trữ ví?")) },
-            text = { Text(tr("Its transactions will stay in history and reports.", "Giao dịch vẫn còn trong lịch sử và báo cáo.")) },
+            title = { Text(tr(R.string.app_archive_wallet)) },
+            text = { Text(tr(R.string.app_its_transactions_will_stay_in_history_and_reports)) },
             confirmButton = {
                 Button(onClick = { onUpdate(wallet.copy(isArchived = true)); confirmArchive = null }) {
-                    Text(tr("Archive", "Lưu trữ"))
+                    Text(tr(R.string.app_archive))
                 }
             },
-            dismissButton = { OutlinedButton(onClick = { confirmArchive = null }) { Text(tr("Cancel", "Hủy")) } }
+            dismissButton = { OutlinedButton(onClick = { confirmArchive = null }) { Text(tr(R.string.app_cancel)) } }
         )
     }
 }
 
 @Composable
 fun WalletForm(
-    existing: WalletEntity?,
+    existing: Wallet?,
     count: Int,
-    onSave: (WalletEntity) -> Unit,
+    onSave: (Wallet) -> Unit,
     onBack: () -> Unit
 ) {
     var name by rememberSaveable(existing?.id) { mutableStateOf(existing?.name ?: "") }
@@ -218,27 +232,27 @@ fun WalletForm(
     var color by rememberSaveable(existing?.id) { mutableStateOf(existing?.color ?: palette[count % palette.size]) }
     var error by remember { mutableStateOf(false) }
     val now = System.currentTimeMillis()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (existing == null) tr("New wallet", "Ví mới") else tr("Edit wallet", "Sửa ví"),
+        Text(if (existing == null) tr(R.string.app_new_wallet) else tr(R.string.app_edit_wallet),
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        OutlinedTextField(name, { name = it }, label = { Text(tr("Wallet name", "Tên ví")) },
+        OutlinedTextField(name, { name = it }, label = { Text(tr(R.string.app_wallet_name)) },
             singleLine = true, modifier = Modifier.fillMaxWidth())
-        ChoiceField(tr("Wallet type", "Loại ví"), type, walletTypes, { walletTypeName(it) }, { type = it })
+        ChoiceField(tr(R.string.app_wallet_type), type, walletTypes, { walletTypeName(it) }, { type = it })
         OutlinedTextField(
             opening,
             { input -> opening = input.filterIndexed { index, char -> char.isDigit() || (index == 0 && char == '-') }.take(19) },
-            label = { Text(tr("Initial balance", "Số dư ban đầu")) },
+            label = { Text(tr(R.string.app_initial_balance)) },
             singleLine = true,
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
             ),
             modifier = Modifier.fillMaxWidth()
         )
-        if (type == "CREDIT") AmountField(limit, { limit = it }, tr("Credit limit (optional)", "Hạn mức (tùy chọn)"))
+        if (type == "CREDIT") AmountField(limit, { limit = it }, tr(R.string.app_credit_limit_optional))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(include, onCheckedChange = { include = it })
-            Text(tr("Include in Total Wallet", "Tính vào Tổng ví"))
+            Text(tr(R.string.app_include_in_total_wallet))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             palette.forEach { swatch ->
@@ -246,18 +260,18 @@ fun WalletForm(
                     label = { Text("●", color = Color(swatch)) })
             }
         }
-        if (error) Text(tr("Enter a name and valid amounts.", "Nhập tên và số tiền hợp lệ."),
+        if (error) Text(tr(R.string.app_enter_a_name_and_valid_amounts),
             color = MaterialTheme.colorScheme.error)
         Spacer(Modifier.padding(top = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(tr("Cancel", "Hủy")) }
+            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(tr(R.string.app_cancel)) }
             Button(onClick = {
                 val balance = opening.toLongOrNull()
                 val credit = if (limit.isBlank()) null else limit.toLongOrNull()
                 if (name.isBlank() || balance == null || (limit.isNotBlank() && credit == null)) {
                     error = true
                 } else {
-                    onSave(WalletEntity(
+                    onSave(Wallet(
                         id = existing?.id ?: UUID.randomUUID().toString(), name = name.trim(),
                         type = type, icon = walletIcon(type), color = color, initialBalance = balance,
                         creditLimit = if (type == "CREDIT") credit else null,
@@ -266,7 +280,7 @@ fun WalletForm(
                         createdAt = existing?.createdAt ?: now, updatedAt = now
                     ))
                 }
-            }, modifier = Modifier.weight(1f)) { Text(tr("Save", "Lưu")) }
+            }, modifier = Modifier.weight(1f)) { Text(tr(R.string.app_save)) }
         }
     }
 }

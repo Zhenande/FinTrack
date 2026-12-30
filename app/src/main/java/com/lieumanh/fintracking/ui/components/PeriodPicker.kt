@@ -1,5 +1,7 @@
 package com.lieumanh.fintracking.ui.components
 
+import com.lieumanh.fintracking.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,9 +63,9 @@ fun DatePickerButton(label: String, date: LocalDate, onDate: (LocalDate) -> Unit
                     onDate(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
                 }
                 open = false
-            }) { Text(tr("OK", "Đồng ý")) }
+            }) { Text(tr(R.string.app_ok)) }
         },
-        dismissButton = { TextButton(onClick = { open = false }) { Text(tr("Cancel", "Hủy")) } }
+        dismissButton = { TextButton(onClick = { open = false }) { Text(tr(R.string.app_cancel)) } }
     ) { DatePicker(state = state) }
 }
 
@@ -82,16 +84,16 @@ fun PeriodPicker(
             val previous = month.minusMonths(1)
             onRange(DateRange(previous.atDay(1), previous.atEndOfMonth()))
             custom = false
-        }) { Icon(Icons.Default.ChevronLeft, contentDescription = tr("Previous month", "Tháng trước")) }
+        }) { Icon(Icons.Default.ChevronLeft, contentDescription = tr(R.string.app_previous_month)) }
         OutlinedButton(onClick = { custom = !custom }) {
-            Text(if (custom) tr("Custom range", "Khoảng tùy chọn")
+            Text(if (custom) tr(R.string.app_custom_range)
                 else range.start.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)))
         }
         IconButton(onClick = {
             val next = month.plusMonths(1)
             onRange(DateRange(next.atDay(1), next.atEndOfMonth()))
             custom = false
-        }) { Icon(Icons.Default.ChevronRight, contentDescription = tr("Next month", "Tháng sau")) }
+        }) { Icon(Icons.Default.ChevronRight, contentDescription = tr(R.string.app_next_month)) }
     }
     if (custom) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(androidx.compose.ui.unit.Dp(8f))) {
@@ -107,7 +109,7 @@ fun PeriodPicker(
                 val year = LocalDate.now().year
                 onRange(DateRange(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31)))
                 custom = false
-            }) { Text(tr("This year", "Năm nay")) }
+            }) { Text(tr(R.string.app_this_year)) }
         }
     }
 }

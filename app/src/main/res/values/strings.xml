@@ -1,3 +1,123 @@
 <resources>
-    <string name="app_name">FinTracking</string>
+    <string name="app_name" translatable="false">FinTracking</string>
+    <string name="app_backup_created" formatted="false">Backup created</string>
+    <string name="app_backup_restored" formatted="false">Backup restored</string>
+    <string name="app_transactions" formatted="false">Transactions</string>
+    <string name="app_reports" formatted="false">Reports</string>
+    <string name="app_wallets" formatted="false">Wallets</string>
+    <string name="app_more" formatted="false">More</string>
+    <string name="app_add_transaction" formatted="false">Add transaction</string>
+    <string name="app_transaction" formatted="false">Transaction</string>
+    <string name="app_replace_all_local_data" formatted="false">Replace all local data?</string>
+    <string name="app_the_backup_will_replace_wallets_categories_transactions" formatted="false">The backup will replace wallets, categories, transactions and settings. This cannot be undone.</string>
+    <string name="app_restore" formatted="false">Restore</string>
+    <string name="app_cancel" formatted="false">Cancel</string>
+    <string name="app_archived_categories" formatted="false">Archived categories</string>
+    <string name="app_categories" formatted="false">Categories</string>
+    <string name="app_expense" formatted="false">Expense</string>
+    <string name="app_income" formatted="false">Income</string>
+    <string name="app_no_categories" formatted="false">No categories</string>
+    <string name="app_add_one_to_organize_transactions" formatted="false">Add one to organize transactions.</string>
+    <string name="app_actions" formatted="false">Actions</string>
+    <string name="app_edit" formatted="false">Edit</string>
+    <string name="app_move_up" formatted="false">Move up</string>
+    <string name="app_move_down" formatted="false">Move down</string>
+    <string name="app_archive" formatted="false">Archive</string>
+    <string name="app_add_category" formatted="false">Add category</string>
+    <string name="app_archive_category" formatted="false">Archive category?</string>
+    <string name="app_past_transactions_will_retain_this_category" formatted="false">Past transactions will retain this category.</string>
+    <string name="app_new_category" formatted="false">New category</string>
+    <string name="app_edit_category" formatted="false">Edit category</string>
+    <string name="app_category_name" formatted="false">Category name</string>
+    <string name="app_parent_category_optional" formatted="false">Parent category (optional)</string>
+    <string name="app_no_parent" formatted="false">No parent</string>
+    <string name="app_icon" formatted="false">Icon</string>
+    <string name="app_color" formatted="false">Color</string>
+    <string name="app_enter_a_category_name" formatted="false">Enter a category name.</string>
+    <string name="app_save" formatted="false">Save</string>
+    <string name="app_select" formatted="false">Select</string>
+    <string name="app_ok" formatted="false">OK</string>
+    <string name="app_previous_month" formatted="false">Previous month</string>
+    <string name="app_custom_range" formatted="false">Custom range</string>
+    <string name="app_next_month" formatted="false">Next month</string>
+    <string name="app_this_year" formatted="false">This year</string>
+    <string name="app_wallet" formatted="false">Wallet</string>
+    <string name="app_total_wallet" formatted="false">Total Wallet</string>
+    <string name="app_last_month" formatted="false">Last month</string>
+    <string name="app_custom" formatted="false">Custom</string>
+    <string name="app_this_month" formatted="false">This month</string>
+    <string name="app_net_cash_flow" formatted="false">Net cash flow</string>
+    <string name="app_breakdown" formatted="false">Breakdown</string>
+    <string name="app_no_report_data" formatted="false">No report data</string>
+    <string name="app_transactions_in_this_period_will_appear_here" formatted="false">Transactions in this period will appear here.</string>
+    <string name="app_income_vs_expense_trend" formatted="false">Income vs expense trend</string>
+    <string name="app_no_trend_yet" formatted="false">No trend yet</string>
+    <string name="app_add_income_or_expense_transactions" formatted="false">Add income or expense transactions.</string>
+    <string name="app_bars_by_day_or_month" formatted="false">Bars by day or month</string>
+    <string name="app_global_categories" formatted="false">Global categories</string>
+    <string name="app_archived_wallets" formatted="false">Archived wallets</string>
+    <string name="app_preferences" formatted="false">Preferences</string>
+    <string name="app_theme" formatted="false">Theme</string>
+    <string name="app_light" formatted="false">Light</string>
+    <string name="app_dark" formatted="false">Dark</string>
+    <string name="app_system" formatted="false">System</string>
+    <string name="app_language" formatted="false">Language</string>
+    <string name="app_currency_display" formatted="false">Currency display</string>
+    <string name="app_local_data" formatted="false">Local data</string>
+    <string name="app_backup_data" formatted="false">Backup data</string>
+    <string name="app_restore_data" formatted="false">Restore data</string>
+    <string name="app_about_fintracking" formatted="false">About FinTracking</string>
+    <string name="app_offline_personal_finance_version_1_0" formatted="false">Offline personal finance • version 1.0</string>
+    <string name="app_version_1_0_your_wallets_categories_and_transactions_sta" formatted="false">Version 1.0. Your wallets, categories and transactions stay on this device unless you export a local backup.</string>
+    <string name="app_close" formatted="false">Close</string>
+    <string name="app_current_balance" formatted="false">Current balance</string>
+    <string name="app_search_note_category_or_wallet" formatted="false">Search note, category or wallet</string>
+    <string name="app_transfer" formatted="false">Transfer</string>
+    <string name="app_all" formatted="false">All</string>
+    <string name="app_category_filter" formatted="false">Category filter</string>
+    <string name="app_all_categories" formatted="false">All categories</string>
+    <string name="app_clear_category_filter" formatted="false">Clear category filter</string>
+    <string name="app_no_transactions" formatted="false">No transactions</string>
+    <string name="app_add_a_transaction_or_change_the_filters" formatted="false">Add a transaction or change the filters.</string>
+    <string name="app_from" formatted="false">From</string>
+    <string name="app_to" formatted="false">To</string>
+    <string name="app_duplicate_transaction" formatted="false">Duplicate transaction</string>
+    <string name="app_edit_transaction" formatted="false">Edit transaction</string>
+    <string name="app_amount" formatted="false">Amount</string>
+    <string name="app_a_wallet_is_required" formatted="false">A wallet is required</string>
+    <string name="app_create_a_wallet_before_adding_a_transaction" formatted="false">Create a wallet before adding a transaction.</string>
+    <string name="app_add_wallet" formatted="false">Add wallet</string>
+    <string name="app_from_wallet" formatted="false">From wallet</string>
+    <string name="app_to_wallet" formatted="false">To wallet</string>
+    <string name="app_category" formatted="false">Category</string>
+    <string name="app_note_optional" formatted="false">Note (optional)</string>
+    <string name="app_check_the_amount_wallet_and_category" formatted="false">Check the amount, wallet and category.</string>
+    <string name="app_select_time" formatted="false">Select time</string>
+    <string name="app_transaction_details" formatted="false">Transaction details</string>
+    <string name="app_duplicate" formatted="false">Duplicate</string>
+    <string name="app_delete" formatted="false">Delete</string>
+    <string name="app_delete_transaction" formatted="false">Delete transaction?</string>
+    <string name="app_balances_and_reports_will_update" formatted="false">Balances and reports will update.</string>
+    <string name="app_cash" formatted="false">Cash</string>
+    <string name="app_bank_account" formatted="false">Bank account</string>
+    <string name="app_credit_card" formatted="false">Credit card</string>
+    <string name="app_e_wallet" formatted="false">E-wallet</string>
+    <string name="app_other" formatted="false">Other</string>
+    <string name="app_included_wallets_including_credit_card_debt" formatted="false">Included wallets, including credit card debt</string>
+    <string name="app_no_archived_wallets" formatted="false">No archived wallets</string>
+    <string name="app_create_your_first_wallet" formatted="false">Create your first wallet</string>
+    <string name="app_your_balances_are_calculated_from_transactions" formatted="false">Your balances are calculated from transactions.</string>
+    <string name="app_outstanding" formatted="false">Outstanding</string>
+    <string name="app_available" formatted="false">Available</string>
+    <string name="app_include_in_total" formatted="false">Include in Total</string>
+    <string name="app_archive_wallet" formatted="false">Archive wallet?</string>
+    <string name="app_its_transactions_will_stay_in_history_and_reports" formatted="false">Its transactions will stay in history and reports.</string>
+    <string name="app_new_wallet" formatted="false">New wallet</string>
+    <string name="app_edit_wallet" formatted="false">Edit wallet</string>
+    <string name="app_wallet_name" formatted="false">Wallet name</string>
+    <string name="app_wallet_type" formatted="false">Wallet type</string>
+    <string name="app_initial_balance" formatted="false">Initial balance</string>
+    <string name="app_credit_limit_optional" formatted="false">Credit limit (optional)</string>
+    <string name="app_include_in_total_wallet" formatted="false">Include in Total Wallet</string>
+    <string name="app_enter_a_name_and_valid_amounts" formatted="false">Enter a name and valid amounts.</string>
 </resources>

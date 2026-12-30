@@ -1,5 +1,7 @@
 package com.lieumanh.fintracking.ui.components
 
+import com.lieumanh.fintracking.R
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +37,7 @@ fun <T> AppDropdown(
     itemLabel: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = tr("Select", "Chọn"),
+    placeholder: String = tr(R.string.app_select),
     enabled: Boolean = true,
     itemEnabled: (T) -> Boolean = { true },
     itemContent: (@Composable (T) -> Unit)? = null,

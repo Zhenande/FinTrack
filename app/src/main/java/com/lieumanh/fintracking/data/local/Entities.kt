@@ -5,12 +5,6 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-object LedgerType {
-    const val INCOME = "INCOME"
-    const val EXPENSE = "EXPENSE"
-    const val TRANSFER = "TRANSFER"
-}
-
 @Entity(tableName = "wallets", indices = [Index("sortOrder")])
 data class WalletEntity(
     @PrimaryKey val id: String,

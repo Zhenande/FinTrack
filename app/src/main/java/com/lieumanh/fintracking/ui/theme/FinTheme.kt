@@ -9,6 +9,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import android.content.res.Configuration
+import java.util.Locale
 import com.lieumanh.fintracking.data.repository.AppSettings
 
 val BrandGreen = Color(0xFF219653)
@@ -69,3 +73,16 @@ fun FinTheme(settings: AppSettings, content: @Composable () -> Unit) {
 @Composable
 fun tr(english: String, vietnamese: String): String =
     if (LocalLanguage.current == "VI") vietnamese else english
+
+@Composable
+fun tr(id: Int): String {
+    val context = LocalContext.current
+    val language = LocalLanguage.current
+    val currentConfiguration = LocalConfiguration.current
+    return remember(context, currentConfiguration, language, id) {
+        val configuration = Configuration(currentConfiguration).apply {
+            setLocale(Locale.forLanguageTag(if (language == "VI") "vi" else "en"))
+        }
+        context.createConfigurationContext(configuration).getString(id)
+    }
+}
