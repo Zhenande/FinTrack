@@ -4,15 +4,12 @@ import com.lieumanh.fintracking.R
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -50,7 +47,12 @@ import androidx.compose.ui.unit.dp
 import com.lieumanh.fintracking.domain.model.Transaction
 import com.lieumanh.fintracking.domain.model.Wallet
 import com.lieumanh.fintracking.domain.FinanceMath
-import com.lieumanh.fintracking.ui.components.AmountField
+import com.lieumanh.fintracking.ui.components.AmountInputState
+import com.lieumanh.fintracking.ui.components.AmountTextField
+import com.lieumanh.fintracking.ui.components.CalculatorForm
+import com.lieumanh.fintracking.ui.components.rememberAmountFormatter
+import com.lieumanh.fintracking.ui.components.rememberAmountInputState
+import com.lieumanh.fintracking.ui.components.vndCurrencyLabel
 import com.lieumanh.fintracking.ui.components.ChoiceField
 import com.lieumanh.fintracking.ui.components.EmptyMessage
 import com.lieumanh.fintracking.ui.components.FinanceIcon
@@ -222,34 +224,43 @@ fun WalletForm(
     existing: Wallet?,
     count: Int,
     onSave: (Wallet) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    currencyStyle: String,
+    modifier: Modifier = Modifier,
 ) {
     var name by rememberSaveable(existing?.id) { mutableStateOf(existing?.name ?: "") }
     var type by rememberSaveable(existing?.id) { mutableStateOf(existing?.type ?: "CASH") }
-    var opening by rememberSaveable(existing?.id) { mutableStateOf(existing?.initialBalance?.toString() ?: "0") }
-    var limit by rememberSaveable(existing?.id) { mutableStateOf(existing?.creditLimit?.toString() ?: "") }
+    val opening = rememberAmountInputState(existing?.id, initialText = existing?.initialBalance?.toString() ?: "0")
+    val limit = rememberAmountInputState(
+        existing?.id, initialText = existing?.creditLimit?.toString().orEmpty(), optional = true, positiveOnly = true,
+    )
+    val formatter = rememberAmountFormatter()
+    val currencyLabel = vndCurrencyLabel(currencyStyle)
+    var activeAmount by remember { mutableStateOf<AmountInputState?>(null) }
     var include by rememberSaveable(existing?.id) { mutableStateOf(existing?.includeInTotal ?: true) }
     var color by rememberSaveable(existing?.id) { mutableStateOf(existing?.color ?: palette[count % palette.size]) }
     var error by remember { mutableStateOf(false) }
     val now = System.currentTimeMillis()
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    CalculatorForm(activeAmount, formatter, modifier) {
         Text(if (existing == null) tr(R.string.app_new_wallet) else tr(R.string.app_edit_wallet),
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         OutlinedTextField(name, { name = it }, label = { Text(tr(R.string.app_wallet_name)) },
             singleLine = true, modifier = Modifier.fillMaxWidth())
-        ChoiceField(tr(R.string.app_wallet_type), type, walletTypes, { walletTypeName(it) }, { type = it })
-        OutlinedTextField(
-            opening,
-            { input -> opening = input.filterIndexed { index, char -> char.isDigit() || (index == 0 && char == '-') }.take(19) },
-            label = { Text(tr(R.string.app_initial_balance)) },
-            singleLine = true,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (type == "CREDIT") AmountField(limit, { limit = it }, tr(R.string.app_credit_limit_optional))
+        ChoiceField(tr(R.string.app_wallet_type), type, walletTypes, { walletTypeName(it) }, {
+            type = it
+            if (it != "CREDIT" && activeAmount === limit) {
+                limit.keyboardRequested = false
+                activeAmount = null
+            }
+        })
+        AmountTextField(opening, formatter, tr(R.string.app_initial_balance), currencyLabel, onFocus = { focused ->
+            if (focused) activeAmount = opening else if (activeAmount === opening) activeAmount = null
+        })
+        if (type == "CREDIT") {
+            AmountTextField(limit, formatter, tr(R.string.app_credit_limit_optional), currencyLabel, onFocus = { focused ->
+                if (focused) activeAmount = limit else if (activeAmount === limit) activeAmount = null
+            })
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(include, onCheckedChange = { include = it })
             Text(tr(R.string.app_include_in_total_wallet))
@@ -266,15 +277,26 @@ fun WalletForm(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(tr(R.string.app_cancel)) }
             Button(onClick = {
-                val balance = opening.toLongOrNull()
-                val credit = if (limit.isBlank()) null else limit.toLongOrNull()
-                if (name.isBlank() || balance == null || (limit.isNotBlank() && credit == null)) {
+                val balance = opening.confirm()?.value?.longValueExact()
+                if (balance == null) {
+                    opening.focusRequester.requestFocus()
+                    return@Button
+                }
+                val credit = if (type == "CREDIT") {
+                    val confirmed = limit.confirm()
+                    if (confirmed == null) {
+                        limit.focusRequester.requestFocus()
+                        return@Button
+                    }
+                    confirmed.value?.longValueExact()
+                } else null
+                if (name.isBlank()) {
                     error = true
                 } else {
                     onSave(Wallet(
                         id = existing?.id ?: UUID.randomUUID().toString(), name = name.trim(),
                         type = type, icon = walletIcon(type), color = color, initialBalance = balance,
-                        creditLimit = if (type == "CREDIT") credit else null,
+                        creditLimit = credit,
                         includeInTotal = include, sortOrder = existing?.sortOrder ?: count,
                         isArchived = existing?.isArchived ?: false,
                         createdAt = existing?.createdAt ?: now, updatedAt = now

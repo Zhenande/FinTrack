@@ -13,7 +13,17 @@ import com.lieumanh.fintracking.data.repository.AppSettings
 import com.lieumanh.fintracking.data.repository.FinanceRepository
 import com.lieumanh.fintracking.data.repository.LedgerSnapshot
 import com.lieumanh.fintracking.data.mapper.toDomain
+import com.lieumanh.fintracking.data.repository.RoomReportSnapshotSource
+import com.lieumanh.fintracking.domain.CalendarPeriod
+import com.lieumanh.fintracking.domain.DateRange
+import com.lieumanh.fintracking.domain.ExcelReport
 import com.lieumanh.fintracking.domain.FinanceMath
+import com.lieumanh.fintracking.domain.ReportExportRequest
+import com.lieumanh.fintracking.domain.ReportSection
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -22,6 +32,47 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class FinanceRepositoryInstrumentedTest {
+    @Test fun reportSnapshotUsesLocalRangeAndWalletScopeWithoutWriting() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val dao = db.financeDao()
+            val preferences = AppPreferences(context)
+            val settings = preferences.settings.first()
+            val bank = wallet("bank", 50_000).copy(isArchived = true)
+            val card = wallet("card", 0, "CREDIT").copy(includeInTotal = false)
+            val food = category("food").copy(isArchived = true)
+            val zone = ZoneId.of("Asia/Ho_Chi_Minh")
+            val day = LocalDate.of(2026, 12, 31)
+            val date = DateRange(day, day)
+            val start = date.fromMillis(zone)
+            val end = date.toExclusiveMillis(zone)
+            val purchase = transaction("purchase", LedgerType.EXPENSE, 900, bank.id, null, food.id)
+                .copy(transactionDate = end - 1)
+            val excluded = purchase.copy(id = "card-expense", sourceWalletId = card.id)
+            val repayment = transaction("repayment", LedgerType.TRANSFER, 200, bank.id, card.id, null)
+                .copy(transactionDate = start)
+            dao.putWallets(listOf(bank, card))
+            dao.putCategory(food)
+            dao.putTransactions(listOf(purchase, excluded, repayment, purchase.copy(id = "next", transactionDate = end)))
+            val before = Triple(dao.allWallets(), dao.allCategories(), dao.allTransactions())
+            val source = RoomReportSnapshotSource(db)
+            val aggregate = ReportExportRequest(null, date, CalendarPeriod.CUSTOM, zone)
+            val standard = source.read(aggregate)
+            assertEquals(listOf("purchase"), standard.transactions.map { it.id })
+            assertEquals(food.name, ExcelReport.calculate(aggregate, standard).categories.single().slice.category?.name)
+            val individual = aggregate.copy(walletId = card.id, sections = aggregate.sections + ReportSection.TRANSFERS)
+            val data = ExcelReport.calculate(individual, source.read(individual))
+            assertEquals(listOf("card-expense"), data.transactions.map { it.id })
+            assertEquals(listOf("repayment"), data.transfers.map { it.id })
+            assertEquals(900.toBigInteger(), data.totals.expense)
+            assertEquals(before, Triple(dao.allWallets(), dao.allCategories(), dao.allTransactions()))
+            assertEquals(settings, preferences.settings.first())
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun failedRestorePreservesExistingRows() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
@@ -81,6 +132,91 @@ class FinanceRepositoryInstrumentedTest {
             assertEquals(10_000_000L to -500_000L, balances())
         } finally {
             db.close()
+        }
+    }
+
+    @Test fun ledgerSurvivesDatabaseReopenAndRepeatedStartup() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val name = "persistence-${UUID.randomUUID()}.db"
+        suspend fun <T> withDatabase(block: suspend (AppDatabase) -> T): T {
+            val db = Room.databaseBuilder(context, AppDatabase::class.java, name).build()
+            try {
+                return block(db)
+            } finally {
+                db.close()
+            }
+        }
+
+        val bank = wallet("persistence-bank", 10_000_000)
+        val cash = wallet("persistence-cash", 100_000, "CASH")
+        val food = category("persistence-category")
+        val purchase = transaction("purchase", LedgerType.EXPENSE, 500_000, bank.id, null, food.id)
+        val repayment = transaction("transfer", LedgerType.TRANSFER, 300_000, bank.id, cash.id, null)
+        try {
+            val before = withDatabase { db ->
+                val repository = FinanceRepository(db, AppPreferences(context))
+                repository.seedCategories()
+                val defaults = db.financeDao().allCategories()
+                assertTrue(defaults.isNotEmpty())
+                repository.seedCategories()
+                assertEquals(defaults, db.financeDao().allCategories())
+                assertTrue(db.financeDao().allWallets().isEmpty())
+
+                val salary = defaults.first { it.type == LedgerType.INCOME }
+                val income = transaction("income", LedgerType.INCOME, 1_000_000, null, bank.id, salary.id)
+                repository.saveWallet(bank)
+                repository.saveWallet(cash)
+                repository.saveCategory(food)
+                repository.saveTransaction(income)
+                repository.saveTransaction(purchase)
+                repository.saveTransaction(purchase.copy(amount = 400_000))
+                repository.saveTransaction(repayment)
+                repository.snapshot()
+            }
+
+            withDatabase { db ->
+                val repository = FinanceRepository(db, AppPreferences(context))
+                repository.seedCategories()
+                val reopened = repository.snapshot()
+                assertEquals(before, reopened)
+                assertEquals(setOf(bank.id, cash.id), reopened.wallets.map { it.id }.toSet())
+                assertTrue(reopened.categories.any { it.id == food.id })
+                assertEquals(
+                    mapOf("income" to 1_000_000L, "purchase" to 400_000L, "transfer" to 300_000L),
+                    reopened.transactions.associate { it.id to it.amount }
+                )
+                val rows = reopened.transactions.map { it.toDomain() }
+                assertEquals(10_300_000L, FinanceMath.balance(bank.toDomain(), rows))
+                assertEquals(400_000L, FinanceMath.balance(cash.toDomain(), rows))
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test fun storedPreferencesSurviveRepositoryRecreationAndSeeding() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val preferences = AppPreferences(context)
+        val previous = preferences.settings.first()
+        val saved = AppSettings(
+            theme = "DARK",
+            language = "VI",
+            currencyStyle = "CODE",
+            lastWalletId = "persistence-wallet",
+            groupTransactionsByCategory = true
+        )
+
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            preferences.update(saved)
+            preferences.setTransactionGrouping(saved.groupTransactionsByCategory)
+            val repository = FinanceRepository(db, AppPreferences(context.applicationContext))
+            repeat(2) { repository.seedCategories() }
+            assertEquals(saved, repository.settings.first())
+        } finally {
+            db.close()
+            preferences.update(previous)
+            preferences.setTransactionGrouping(previous.groupTransactionsByCategory)
         }
     }
 

@@ -2,6 +2,48 @@
 
 This file records changes made in this workspace. The application behavior described in `REQUIREMENTS.md` predates this log entry.
 
+## 2026-12-31 — Manual AI financial review
+
+- Added a Reports workflow for privacy-controlled AI workbooks, a versioned copyable prompt, and previewing and importing JSON responses in English or Vietnamese.
+- Added local review revisions, source matching and outdated-review indicators, monthly comparisons, and verified ledger metrics alongside AI assessments.
+- Added the non-destructive Room 1 → 2 migration and version 2 backup support. Version 1 backups remain readable and preserve local AI review records when restored.
+
+## 2026-12-30 — Excel financial reports
+
+- Added an English and Vietnamese export dialog to Reports with wallet scope, calendar presets, custom ranges, and selectable workbook sections.
+- Added formatted XLSX output for summary, transactions, categories, wallets, timeline, and optional internal transfer history. The export reads a consistent Room snapshot, preserves whole-VND amounts, and saves through the Android document picker with Open and Share actions.
+- Debug assembly, lint, JVM tests, and isolated Android tests passed. The emulator saved a custom-range workbook through the document picker.
+
+## 2026-12-30 — Protect local data during Android tests
+
+- Isolated instrumented tests in a dedicated application package after Gradle test cleanup removed the normal app from the emulator. The debug Run configuration continues to use the existing app identity.
+- Added regression coverage for reopening a file-backed ledger, preserving edited transactions and transfers, reloading saved preferences, and running category initialization repeatedly.
+- Established a project rule against silent data resets during startup, development builds, deployments, and migrations.
+
+## 2026-12-30 — Compact transaction browsing and reports
+
+### Changed
+
+- Added wallet icons, an aggregate divider, and a selected checkmark to the shared, width-matched wallet selector. Applied it to transaction entry, history, and reports.
+- Replaced the inline transaction summaries and filters with contextual search and a filter sheet. Added date and collapsible category grouping with a saved grouping preference.
+- Added day, week, month, year, and custom report periods, plus separate current balance and period totals. Updated the category donut and income/expense trend with exact totals, accessible category rows, and scoped category history.
+
+### Verification
+
+- Debug assembly, lint, all 36 JVM tests, and all 12 Android emulator tests passed. Verified the rendered screens at the default font size and exercised larger text in Compose tests.
+
+## 2026-12-30 — Inline monetary input and calculator
+
+### Changed
+
+- Added a shared amount field with inline grouping, the configured VND symbol or code, and a bottom calculator keypad for transaction amounts, opening balances, and credit limits.
+- Added exact expression evaluation with standard precedence, half-up rounding at currency precision, and checks for incomplete input, invalid precision, division by zero, and overflow. FinTrack continues to use whole-number VND in its current forms.
+- Connected the non-positive transaction validation path to the existing typed validation reason and preserved its message.
+
+### Verification
+
+- Debug assembly, lint, all 30 JVM tests, and all 7 Android 17 emulator tests passed. The new Compose tests cover the keypad, hardware input, selection and deletion, validation, focus changes, and dismissal.
+
 ## 2026-12-29 — Repository engineering foundation
 
 ### Added

@@ -120,4 +120,57 @@
     <string name="app_credit_limit_optional" formatted="false">Credit limit (optional)</string>
     <string name="app_include_in_total_wallet" formatted="false">Include in Total Wallet</string>
     <string name="app_enter_a_name_and_valid_amounts" formatted="false">Enter a name and valid amounts.</string>
+    <string name="app_amount_backspace">Backspace</string>
+    <string name="app_amount_clear">Clear amount</string>
+    <string name="app_amount_equals">Equals</string>
+    <string name="app_amount_done">Done</string>
+    <string name="app_amount_divide">Divide</string>
+    <string name="app_amount_multiply">Multiply</string>
+    <string name="app_amount_subtract">Subtract</string>
+    <string name="app_amount_add">Add</string>
+    <string name="app_amount_decimal">Decimal separator</string>
+    <string name="app_amount_must_be_positive">Enter an amount greater than zero.</string>
+    <string name="app_amount_expression_incomplete">Enter a complete amount or calculation.</string>
+    <string name="app_amount_division_by_zero">Cannot divide by zero.</string>
+    <string name="app_amount_out_of_range">Amount is out of range.</string>
+    <string name="app_previous_period">Previous period</string>
+    <string name="app_next_period">Next period</string>
+    <string name="app_date_from">From %1$s</string>
+    <string name="app_date_to">To %1$s</string>
+    <string name="app_date_span">%1$s – %2$s</string>
+    <string name="app_group_by_date">By date</string>
+    <string name="app_group_by_category">By category</string>
+    <string name="app_search">Search</string>
+    <string name="app_close_search">Close search</string>
+    <string name="app_clear_search">Clear search</string>
+    <string name="app_filters">Filters</string>
+    <string name="app_filters_active">Filters, active</string>
+    <string name="app_reset_filters">Reset</string>
+    <string name="app_apply_filters">Apply</string>
+    <string name="app_type">Transaction type</string>
+    <string name="app_uncategorized">Uncategorized</string>
+    <string name="app_expanded">Expanded</string>
+    <string name="app_collapsed">Collapsed</string>
+    <string name="app_category_group_detail">%1$s · %2$s</string>
+    <string name="app_back">Back</string>
+    <string name="app_reporting_period">Reporting period</string>
+    <string name="app_period_day">Day</string>
+    <string name="app_period_week">Week</string>
+    <string name="app_period_month">Month</string>
+    <string name="app_period_year">Year</string>
+    <string name="app_period_income">Period income</string>
+    <string name="app_period_expenses">Period expenses</string>
+    <string name="app_no_period_expenses">No expenses in this period</string>
+    <string name="app_no_period_income">No income in this period</string>
+    <string name="app_less_than_percent">Less than %1$s</string>
+    <string name="app_chart_amount">%1$s · %2$s</string>
+    <string name="app_breakdown_chart_description">Category breakdown chart. Select a category below for amounts and transactions.</string>
+    <string name="app_trend_chart_description">Income and expense bars. Use the arrows to inspect each interval.</string>
+    <string name="app_previous_bar">Previous interval</string>
+    <string name="app_next_bar">Next interval</string>
+    <string name="app_select_trend_bar">Select an interval</string>
+    <plurals name="app_transaction_count">
+        <item quantity="one">%d transaction</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
 </resources>

@@ -1,6 +1,50 @@
 # Project status
 
-Updated: 2026-12-29
+Updated: 2026-12-31
+
+## Manual AI financial review
+
+- Reports opens a monthly review screen with wallet scope, privacy-controlled AI workbook export, a copyable prompt, and preview of pasted or selected JSON files. The workflow is available in English and Vietnamese and uses no provider connection or API credentials.
+- The AI workbook adds HistoricalSummary, HistoricalCategories, UserContext, and Metadata to the five financial sheets. It defaults to six preceding completed months and hides notes, wallet names, raw identifiers and personal context. Transfers are excluded. Verified metrics come from the existing reporting logic.
+- Room version 2 adds export identities and review revisions through a non-destructive migration. Confirmed imports retain prior revisions. Source matching, fingerprint checks, and verified totals distinguish the local ledger from AI claims. Score comparisons use compatible completed periods, rubric versions, currency, and wallet membership.
+- JSON backup version 2 includes the review data. Version 1 backups continue restoring the ledger and preferences while retaining local AI reviews. The existing Room and DataStore crash-consistency limitation remains.
+- Debug assembly, all 50 JVM tests, lint, and assembly of the isolated Android test APK passed. The exported v1 and v2 schemas contain identical ledger table definitions. The connected run found no attached Android device, and the emulator launch command timed out. The on-device Room migration and picker/import/relaunch workflow remain unverified. The [manual review documentation](docs/ai-financial-review.md) includes the workbook schema, JSON example, rubric, prompt, privacy controls, and migration plan.
+
+## Excel financial report export
+
+- Reports can save an English or Vietnamese XLSX for Total Wallet or an individual wallet. The dialog starts with the current report selection and offers calendar presets and an inclusive custom date range.
+- Summary, Transactions, Categories, Wallets, and Timeline are selected by default. Optional Transfers records each internal movement once and leaves income, expenses, net cash flow, and the category and timeline sheets unaffected.
+- Export reuses the Reports calculations over a consistent, read-only Room snapshot. It streams a real Office Open XML workbook using platform ZIP APIs, with typed dates and VND amounts, literal text notes, frozen headers, filters, and a cached Summary net formula. The Storage Access Framework handles destination selection. Export keeps the current schema, backup format, and preferences.
+- Debug assembly, lint, all 44 JVM tests, and the Android suite on the isolated Pixel 7 Pro test package passed. The Android snapshot test verified local date boundaries, archived references, credit-card repayments, and unchanged ledger rows and preferences.
+- A workstation JVM test generated a synthetic workbook with 100,000 transactions in about 2.5 seconds and produced a 7.3 MB file. This measures report projection and workbook generation, without Room query or document-provider latency.
+- The isolated emulator saved a custom December 1–30 report through the Android document picker, displayed the Android share sheet, and handled the absence of a registered spreadsheet viewer. OpenPyXL 3.1.5 loaded the saved workbook and verified its five sheets, dates, cached net, and transaction filter. Excel, Google Sheets, and LibreOffice were unavailable for direct application testing.
+- Historical opening and closing balances and native workbook charts are omitted. The [financial rules](docs/financial-rules.md) document the writer choice, limits, and distinction between wallet balances and report cash flow.
+
+## Local data integrity during development
+
+- The Pixel 7 Pro emulator recorded instrumentation finishing at 20:53:12 on 2026-12-30, then `deletePackageX` and `ACTION_PACKAGE_FULLY_REMOVED` for both `com.lieumanh.fintracking` and its test APK. The app was absent when the investigation began. Earlier in-place updates logged that Android retained app data. The test cleanup explains why the next Run started with a fresh ledger and default settings. Earlier local data on that installation was unavailable and recovery was not verified.
+- Android Studio's `app` configuration targets the regular debug app with app-storage clearing disabled. Keep `debug` selected for normal Run. For device tests in Android Studio, select the `instrumented` build variant, or run `:app:connectedInstrumentedAndroidTest` from Gradle. The test target is `com.lieumanh.fintracking.instrumented`; its cleanup affects only the isolated test installation. Run JVM tests with `:app:test` or `:app:testInstrumentedUnitTest`.
+- Debug assembly and lint passed, along with all 36 JVM tests and 14 Android 17 emulator tests. Device tests cover file-backed ledger reopen, edited transactions, transfers, balances, custom categories, repeated initialization, saved preferences, and the test target package. The normal app remained installed with its ledger and settings files present after connected-test cleanup.
+- The synthetic ledger and preference checksums matched after background and return, task close and reopen, force-stop and relaunch, a verified process ID change, and an in-place install of the rebuilt debug APK with `adb install -r`.
+- Android Studio Gradle sync and Run succeeded on the Pixel 7 Pro emulator. The regular app's first-install timestamp and the checksums of the Room database, its write-ahead log, and the preference file matched across the IDE deployment. The app still showed the synthetic wallets, Vietnamese, dark theme, VND display, and the selected wallet.
+- After a non-wiping Android reboot on the emulator, both persistence stores matched the pre-reboot checksums. The app displayed the selected wallet, the 3,000 VND transfer, expected wallet balances of 13,000 VND and −3,000 VND, and the saved Vietnamese, dark, and VND display settings. The fixture also contained a 20,000 VND income, a 10,000 VND expense, and a custom category. Verification used one emulator. No physical device or full AVD shutdown and cold boot was tested.
+- Production startup uses the existing file-backed Room singleton and the single `settings.preferences_pb` DataStore. Category initialization is transactional and seeds an empty category table. The app loads saved settings before exposing the interactive screens. The exported v1 schema remains available for migration tests and the app uses the additive v1 to v2 migration described above. The restore crash-consistency limitation across Room and DataStore still applies.
+
+## Transactions and Reports refresh
+
+- Transactions displays a compact wallet and period selector, contextual search and filters, and date or category sections. Search still matches notes, wallet names, and localized category names. The filter sheet stages transaction type, category, and custom dates until Apply. Collapsed category sections survive recomposition and saved UI state, and the preferred grouping is stored locally in DataStore.
+- The shared wallet selector uses the configured icon and color, with type-based fallback icons, a selected checkmark, and a separate Total Wallet option for Transactions and Reports. The transaction form uses the same selector with real wallets only.
+- Reports defaults to the current month and also supports day, locale-based week, year, and custom date ranges. Its ViewModel computes the current ledger balance separately from period totals, category slices, and trend buckets. Category rows and chart segments open scoped history using the existing transaction list and detail navigation. Returning to Reports restores the selected period.
+- Report and history projections run outside Compose on a background dispatcher. Chart input comes from exact whole-VND totals. The balance rules for included archived wallets and credit cards continue to apply, and transfers are excluded from report income, expenses, and charts. Room and the version 1 backup format are unchanged. The grouping preference is device-local.
+- Verification on 2026-12-30: `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest` passed. All 36 JVM tests and 12 emulator tests passed. The Pixel emulator rendered both screens at the default font size, and Compose tests exercised Vietnamese transaction controls and a populated report at 1.6× font scale. The device run covered wallet selection, search, filters, grouping, report periods, and drill-down with Back navigation. TalkBack and physical-device verification remain open.
+
+## Monetary amount input
+
+- Transaction add, edit, and duplicate share the same calculator input for income, expenses, and transfers. Wallet forms use it for the signed opening balance and optional positive credit limit. The save path evaluates the current draft and requires a valid amount before calling the existing ledger write.
+- The field groups each operand inline using the app language and shows the configured VND symbol or code. Compose stores the raw expression and selection separately from the display. A bottom keypad resizes the scrollable form and handles Done, Back, and focus changes. Non-monetary fields use the system keyboard.
+- The evaluator applies standard precedence with exact arithmetic and rounds half up once, at the requested precision. Operands and results must fit in signed Long minor units. All current forms use whole VND. The reusable component can accept fractional currencies at caller-supplied precision.
+- Repository validation returns the existing typed amount reason for non-positive transactions and retains its existing user-facing message.
+- Verification on 2026-12-30: `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest --continue` passed. The JVM suite passed all 30 tests, including 6 for formatting and evaluation. All 7 instrumented tests passed on the Android 17 emulator, including 4 Compose tests for keypad visibility and input, IME suppression, selection, deletion, validation, focus changes, Back, and hardware Enter. Device coverage used a single emulator at its default size and font scale.
 
 ## Engineering foundation and architecture review
 
@@ -12,7 +56,7 @@ Updated: 2026-12-29
 
 ## Current implementation
 
-FinTracking remains a single offline `:app` module using Kotlin, Compose/Material 3, a ViewModel, Room version 1, DataStore, and repository validation. No database schema change or migration was needed. The installed toolchain compiled minSdk 26, compileSdk 37, and targetSdk 37 with AGP 9.5.3.
+The MVP baseline used a single offline `:app` module with Kotlin, Compose/Material 3, a ViewModel, Room version 1, DataStore, and repository validation. The installed toolchain compiled minSdk 26, compileSdk 37, and targetSdk 37 with AGP 9.5.3.
 
 ## Git repository
 
@@ -38,7 +82,7 @@ All screen data paths inspected use the Room and DataStore flows in `MainViewMod
 ## Stabilization changes
 
 - The system-language theme now observes configuration changes, resolving the blocking lint error.
-- Transaction entry prevents repeated Save submissions, focuses the VND amount field, shows a grouped whole-number hint, excludes the source wallet from transfer destinations, and rejects archived references for new transactions.
+- Transaction entry prevents repeated Save submissions, focuses the VND amount field, excludes the source wallet from transfer destinations, and rejects archived references for new transactions.
 - Repository writes validate prospective wallet balances and Total Wallet arithmetic before committing. Archived wallets and categories, including children of archived parents, cannot be selected for a new transaction.
 - Transaction list summaries now reflect the displayed filtered rows. Custom report ranges are retained, and selected date ranges survive configuration changes.
 - Backup decoding rejects wrong JSON primitive types. Backup validation checks relationships and arithmetic. Restore validates before replacement, performs Room replacement in a transaction, updates DataStore within that operation, and attempts to restore previous settings if the operation fails. Backup and restore show bilingual success feedback.

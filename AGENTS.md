@@ -13,6 +13,7 @@
 - Reuse existing UI components before extracting new ones. Shared components and tokens belong in `ui/components` and `ui/theme`; feature-only components stay with their feature. Follow `docs/design-system.md`. Respect Scaffold padding, insets, adaptive sizes, stable lazy keys, and Compose effect lifecycles.
 
 ## Data and financial integrity
+- Normal application startup, development builds, deployments, and database migrations must never silently delete or reset persisted user data. Keep instrumented tests on their dedicated application ID so test installation and cleanup cannot affect the normal app.
 - Room is the ledger source of truth; DataStore holds preferences. Keep DAOs and entities in data, use explicit mapping when domain and persistence differ, and perform multi-record ledger changes in Room transactions. Keep I/O asynchronous and main-safe.
 - Keep whole-number VND `Long` storage and exact arithmetic. Never use `Float` or `Double` for authoritative money. Preserve `FinanceMath` balance/report semantics, transfer exclusion from income/expense, archived wallet Include in Total behavior, credit liabilities, category relationships, and inclusive-start/exclusive-end periods.
 - Keep transaction and backup validation in repository/validator boundaries. Validate amounts, dates, wallet/category references, and backup relationships. Guard duplicate submission. Never silently discard records or log sensitive financial data.

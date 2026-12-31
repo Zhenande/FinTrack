@@ -1,0 +1,174 @@
+<resources>
+    <string name="app_backup_created" formatted="false">Đã tạo bản sao lưu</string>
+    <string name="app_backup_restored" formatted="false">Đã khôi phục bản sao lưu</string>
+    <string name="app_transactions" formatted="false">Giao dịch</string>
+    <string name="app_reports" formatted="false">Báo cáo</string>
+    <string name="app_wallets" formatted="false">Ví</string>
+    <string name="app_more" formatted="false">Thêm</string>
+    <string name="app_add_transaction" formatted="false">Thêm giao dịch</string>
+    <string name="app_transaction" formatted="false">Giao dịch</string>
+    <string name="app_replace_all_local_data" formatted="false">Thay thế toàn bộ dữ liệu cục bộ?</string>
+    <string name="app_the_backup_will_replace_wallets_categories_transactions" formatted="false">Bản sao lưu sẽ thay thế ví, danh mục, giao dịch và cài đặt. Không thể hoàn tác.</string>
+    <string name="app_restore" formatted="false">Khôi phục</string>
+    <string name="app_cancel" formatted="false">Hủy</string>
+    <string name="app_archived_categories" formatted="false">Danh mục đã lưu trữ</string>
+    <string name="app_categories" formatted="false">Danh mục</string>
+    <string name="app_expense" formatted="false">Chi tiêu</string>
+    <string name="app_income" formatted="false">Thu nhập</string>
+    <string name="app_no_categories" formatted="false">Chưa có danh mục</string>
+    <string name="app_add_one_to_organize_transactions" formatted="false">Thêm danh mục để quản lý giao dịch.</string>
+    <string name="app_actions" formatted="false">Tùy chọn</string>
+    <string name="app_edit" formatted="false">Sửa</string>
+    <string name="app_move_up" formatted="false">Lên</string>
+    <string name="app_move_down" formatted="false">Xuống</string>
+    <string name="app_archive" formatted="false">Lưu trữ</string>
+    <string name="app_add_category" formatted="false">Thêm danh mục</string>
+    <string name="app_archive_category" formatted="false">Lưu trữ danh mục?</string>
+    <string name="app_past_transactions_will_retain_this_category" formatted="false">Giao dịch cũ vẫn giữ danh mục này.</string>
+    <string name="app_new_category" formatted="false">Danh mục mới</string>
+    <string name="app_edit_category" formatted="false">Sửa danh mục</string>
+    <string name="app_category_name" formatted="false">Tên danh mục</string>
+    <string name="app_parent_category_optional" formatted="false">Danh mục cha (tùy chọn)</string>
+    <string name="app_no_parent" formatted="false">Không có danh mục cha</string>
+    <string name="app_icon" formatted="false">Biểu tượng</string>
+    <string name="app_color" formatted="false">Màu</string>
+    <string name="app_enter_a_category_name" formatted="false">Nhập tên danh mục.</string>
+    <string name="app_save" formatted="false">Lưu</string>
+    <string name="app_select" formatted="false">Chọn</string>
+    <string name="app_ok" formatted="false">Đồng ý</string>
+    <string name="app_previous_month" formatted="false">Tháng trước</string>
+    <string name="app_custom_range" formatted="false">Khoảng tùy chọn</string>
+    <string name="app_next_month" formatted="false">Tháng sau</string>
+    <string name="app_this_year" formatted="false">Năm nay</string>
+    <string name="app_wallet" formatted="false">Ví</string>
+    <string name="app_total_wallet" formatted="false">Tổng ví</string>
+    <string name="app_last_month" formatted="false">Tháng trước</string>
+    <string name="app_custom" formatted="false">Tùy chọn</string>
+    <string name="app_this_month" formatted="false">Tháng này</string>
+    <string name="app_net_cash_flow" formatted="false">Dòng tiền ròng</string>
+    <string name="app_breakdown" formatted="false">Phân loại</string>
+    <string name="app_no_report_data" formatted="false">Chưa có dữ liệu</string>
+    <string name="app_transactions_in_this_period_will_appear_here" formatted="false">Giao dịch trong kỳ sẽ hiện ở đây.</string>
+    <string name="app_income_vs_expense_trend" formatted="false">Xu hướng thu và chi</string>
+    <string name="app_no_trend_yet" formatted="false">Chưa có xu hướng</string>
+    <string name="app_add_income_or_expense_transactions" formatted="false">Thêm giao dịch thu hoặc chi.</string>
+    <string name="app_bars_by_day_or_month" formatted="false">Cột theo ngày hoặc tháng</string>
+    <string name="app_global_categories" formatted="false">Danh mục chung</string>
+    <string name="app_archived_wallets" formatted="false">Ví đã lưu trữ</string>
+    <string name="app_preferences" formatted="false">Tùy chọn</string>
+    <string name="app_theme" formatted="false">Giao diện</string>
+    <string name="app_light" formatted="false">Sáng</string>
+    <string name="app_dark" formatted="false">Tối</string>
+    <string name="app_system" formatted="false">Hệ thống</string>
+    <string name="app_language" formatted="false">Ngôn ngữ</string>
+    <string name="app_currency_display" formatted="false">Hiển thị tiền tệ</string>
+    <string name="app_local_data" formatted="false">Dữ liệu cục bộ</string>
+    <string name="app_backup_data" formatted="false">Sao lưu dữ liệu</string>
+    <string name="app_restore_data" formatted="false">Khôi phục dữ liệu</string>
+    <string name="app_about_fintracking" formatted="false">Giới thiệu FinTracking</string>
+    <string name="app_offline_personal_finance_version_1_0" formatted="false">Quản lý chi tiêu ngoại tuyến • phiên bản 1.0</string>
+    <string name="app_version_1_0_your_wallets_categories_and_transactions_sta" formatted="false">Phiên bản 1.0. Ví, danh mục và giao dịch chỉ nằm trên thiết bị này trừ khi bạn xuất bản sao lưu cục bộ.</string>
+    <string name="app_close" formatted="false">Đóng</string>
+    <string name="app_current_balance" formatted="false">Số dư hiện tại</string>
+    <string name="app_search_note_category_or_wallet" formatted="false">Tìm ghi chú, danh mục hoặc ví</string>
+    <string name="app_transfer" formatted="false">Chuyển tiền</string>
+    <string name="app_all" formatted="false">Tất cả</string>
+    <string name="app_category_filter" formatted="false">Lọc danh mục</string>
+    <string name="app_all_categories" formatted="false">Mọi danh mục</string>
+    <string name="app_clear_category_filter" formatted="false">Xóa lọc danh mục</string>
+    <string name="app_no_transactions" formatted="false">Chưa có giao dịch</string>
+    <string name="app_add_a_transaction_or_change_the_filters" formatted="false">Thêm giao dịch hoặc đổi bộ lọc.</string>
+    <string name="app_from" formatted="false">Từ</string>
+    <string name="app_to" formatted="false">Đến</string>
+    <string name="app_duplicate_transaction" formatted="false">Nhân bản giao dịch</string>
+    <string name="app_edit_transaction" formatted="false">Sửa giao dịch</string>
+    <string name="app_amount" formatted="false">Số tiền</string>
+    <string name="app_a_wallet_is_required" formatted="false">Cần có ví</string>
+    <string name="app_create_a_wallet_before_adding_a_transaction" formatted="false">Tạo ví trước khi thêm giao dịch.</string>
+    <string name="app_add_wallet" formatted="false">Thêm ví</string>
+    <string name="app_from_wallet" formatted="false">Từ ví</string>
+    <string name="app_to_wallet" formatted="false">Đến ví</string>
+    <string name="app_category" formatted="false">Danh mục</string>
+    <string name="app_note_optional" formatted="false">Ghi chú (tùy chọn)</string>
+    <string name="app_check_the_amount_wallet_and_category" formatted="false">Kiểm tra số tiền, ví và danh mục.</string>
+    <string name="app_select_time" formatted="false">Chọn giờ</string>
+    <string name="app_transaction_details" formatted="false">Chi tiết giao dịch</string>
+    <string name="app_duplicate" formatted="false">Nhân bản</string>
+    <string name="app_delete" formatted="false">Xóa</string>
+    <string name="app_delete_transaction" formatted="false">Xóa giao dịch?</string>
+    <string name="app_balances_and_reports_will_update" formatted="false">Số dư và báo cáo sẽ cập nhật.</string>
+    <string name="app_cash" formatted="false">Tiền mặt</string>
+    <string name="app_bank_account" formatted="false">Tài khoản ngân hàng</string>
+    <string name="app_credit_card" formatted="false">Thẻ tín dụng</string>
+    <string name="app_e_wallet" formatted="false">Ví điện tử</string>
+    <string name="app_other" formatted="false">Khác</string>
+    <string name="app_included_wallets_including_credit_card_debt" formatted="false">Các ví được tính, gồm cả nợ thẻ</string>
+    <string name="app_no_archived_wallets" formatted="false">Không có ví đã lưu trữ</string>
+    <string name="app_create_your_first_wallet" formatted="false">Tạo ví đầu tiên</string>
+    <string name="app_your_balances_are_calculated_from_transactions" formatted="false">Số dư được tính từ các giao dịch.</string>
+    <string name="app_outstanding" formatted="false">Dư nợ</string>
+    <string name="app_available" formatted="false">Khả dụng</string>
+    <string name="app_include_in_total" formatted="false">Tính vào Tổng ví</string>
+    <string name="app_archive_wallet" formatted="false">Lưu trữ ví?</string>
+    <string name="app_its_transactions_will_stay_in_history_and_reports" formatted="false">Giao dịch vẫn còn trong lịch sử và báo cáo.</string>
+    <string name="app_new_wallet" formatted="false">Ví mới</string>
+    <string name="app_edit_wallet" formatted="false">Sửa ví</string>
+    <string name="app_wallet_name" formatted="false">Tên ví</string>
+    <string name="app_wallet_type" formatted="false">Loại ví</string>
+    <string name="app_initial_balance" formatted="false">Số dư ban đầu</string>
+    <string name="app_credit_limit_optional" formatted="false">Hạn mức (tùy chọn)</string>
+    <string name="app_include_in_total_wallet" formatted="false">Tính vào Tổng ví</string>
+    <string name="app_enter_a_name_and_valid_amounts" formatted="false">Nhập tên và số tiền hợp lệ.</string>
+    <string name="app_amount_backspace">Xóa ký tự</string>
+    <string name="app_amount_clear">Xóa số tiền</string>
+    <string name="app_amount_equals">Bằng</string>
+    <string name="app_amount_done">Xong</string>
+    <string name="app_amount_divide">Chia</string>
+    <string name="app_amount_multiply">Nhân</string>
+    <string name="app_amount_subtract">Trừ</string>
+    <string name="app_amount_add">Cộng</string>
+    <string name="app_amount_decimal">Dấu thập phân</string>
+    <string name="app_amount_must_be_positive">Nhập số tiền lớn hơn không.</string>
+    <string name="app_amount_expression_incomplete">Nhập số tiền hoặc phép tính hoàn chỉnh.</string>
+    <string name="app_amount_division_by_zero">Không thể chia cho không.</string>
+    <string name="app_amount_out_of_range">Số tiền vượt quá giới hạn.</string>
+    <string name="app_previous_period">Kỳ trước</string>
+    <string name="app_next_period">Kỳ sau</string>
+    <string name="app_date_from">Từ %1$s</string>
+    <string name="app_date_to">Đến %1$s</string>
+    <string name="app_date_span">%1$s – %2$s</string>
+    <string name="app_group_by_date">Theo ngày</string>
+    <string name="app_group_by_category">Theo danh mục</string>
+    <string name="app_search">Tìm kiếm</string>
+    <string name="app_close_search">Đóng tìm kiếm</string>
+    <string name="app_clear_search">Xóa tìm kiếm</string>
+    <string name="app_filters">Bộ lọc</string>
+    <string name="app_filters_active">Bộ lọc đang áp dụng</string>
+    <string name="app_reset_filters">Đặt lại</string>
+    <string name="app_apply_filters">Áp dụng</string>
+    <string name="app_type">Loại giao dịch</string>
+    <string name="app_uncategorized">Chưa phân loại</string>
+    <string name="app_expanded">Đã mở rộng</string>
+    <string name="app_collapsed">Đã thu gọn</string>
+    <string name="app_category_group_detail">%1$s · %2$s</string>
+    <string name="app_back">Quay lại</string>
+    <string name="app_reporting_period">Kỳ báo cáo</string>
+    <string name="app_period_day">Ngày</string>
+    <string name="app_period_week">Tuần</string>
+    <string name="app_period_month">Tháng</string>
+    <string name="app_period_year">Năm</string>
+    <string name="app_period_income">Thu nhập trong kỳ</string>
+    <string name="app_period_expenses">Chi tiêu trong kỳ</string>
+    <string name="app_no_period_expenses">Không có chi tiêu trong kỳ</string>
+    <string name="app_no_period_income">Không có thu nhập trong kỳ</string>
+    <string name="app_less_than_percent">Dưới %1$s</string>
+    <string name="app_chart_amount">%1$s · %2$s</string>
+    <string name="app_breakdown_chart_description">Biểu đồ theo danh mục. Chọn danh mục bên dưới để xem số tiền và giao dịch.</string>
+    <string name="app_trend_chart_description">Biểu đồ cột thu chi. Dùng các mũi tên để xem từng khoảng thời gian.</string>
+    <string name="app_previous_bar">Khoảng thời gian trước</string>
+    <string name="app_next_bar">Khoảng thời gian sau</string>
+    <string name="app_select_trend_bar">Chọn khoảng thời gian</string>
+    <plurals name="app_transaction_count">
+        <item quantity="other">%d giao dịch</item>
+    </plurals>
+</resources>

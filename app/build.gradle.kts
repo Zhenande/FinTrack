@@ -24,6 +24,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildTypes {
+        register("instrumented") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".instrumented"
+        }
+    }
+    // Connected test cleanup can uninstall the target app and delete its data.
+    testBuildType = "instrumented"
+
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -52,4 +61,7 @@ dependencies {
     testImplementation(libs.json)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(composeBom)
+    androidTestImplementation(libs.compose.test.junit4)
+    androidTestImplementation(libs.androidx.test.espresso)
 }

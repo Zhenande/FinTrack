@@ -3,17 +3,21 @@ package com.lieumanh.fintracking.ui.components
 import com.lieumanh.fintracking.R
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -23,6 +27,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,7 +37,7 @@ import com.lieumanh.fintracking.ui.theme.tr
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> AppDropdown(
-    label: String,
+    label: String?,
     selected: T?,
     items: List<T>,
     itemLabel: @Composable (T) -> String,
@@ -42,12 +48,16 @@ fun <T> AppDropdown(
     itemEnabled: (T) -> Boolean = { true },
     itemContent: (@Composable (T) -> Unit)? = null,
     leadingIcon: (@Composable (T) -> Unit)? = null,
-    maxMenuHeight: Dp = 300.dp
+    maxMenuHeight: Dp = 300.dp,
+    showSelection: Boolean = false,
+    dividerAfter: (T) -> Boolean = { false }
 ) {
     var expanded by remember { mutableStateOf(false) }
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium)
-        Spacer(Modifier.height(4.dp))
+        if (label != null) {
+            Text(label, style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.height(4.dp))
+        }
         ExposedDropdownMenuBox(
             expanded = expanded && enabled,
             onExpandedChange = { expanded = it && enabled },
@@ -59,6 +69,10 @@ fun <T> AppDropdown(
                 modifier = Modifier.fillMaxWidth()
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = false)
             ) {
+                if (selected != null && leadingIcon != null) {
+                    leadingIcon(selected)
+                    Spacer(Modifier.width(8.dp))
+                }
                 Text(
                     selected?.let { itemLabel(it) } ?: placeholder,
                     modifier = Modifier.weight(1f),
@@ -81,12 +95,21 @@ fun <T> AppDropdown(
                             else Text(itemLabel(item), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         },
                         leadingIcon = leadingIcon?.let { icon -> { icon(item) } },
+                        trailingIcon = if (showSelection && selected == item) {{
+                            Icon(Icons.Default.Check, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary)
+                        }} else null,
+                        modifier = if (showSelection) Modifier.semantics { this.selected = selected == item }
+                            else Modifier,
+                        contentPadding = if (showSelection) PaddingValues(horizontal = 12.dp)
+                            else androidx.compose.material3.MenuDefaults.DropdownMenuItemContentPadding,
                         enabled = itemEnabled(item),
                         onClick = {
                             expanded = false
                             onSelect(item)
                         }
                     )
+                    if (dividerAfter(item)) HorizontalDivider()
                 }
             }
         }

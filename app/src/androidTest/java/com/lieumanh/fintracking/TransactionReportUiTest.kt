@@ -1,0 +1,177 @@
+package com.lieumanh.fintracking
+
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.lieumanh.fintracking.app.AppContainer
+import com.lieumanh.fintracking.app.FinanceApp
+import com.lieumanh.fintracking.data.repository.AppSettings
+import com.lieumanh.fintracking.domain.CalendarPeriod
+import com.lieumanh.fintracking.domain.DateRange
+import com.lieumanh.fintracking.domain.ReportData
+import com.lieumanh.fintracking.domain.TransactionHistory
+import com.lieumanh.fintracking.domain.model.Category
+import com.lieumanh.fintracking.domain.model.LedgerType
+import com.lieumanh.fintracking.domain.model.Transaction
+import com.lieumanh.fintracking.domain.model.Wallet
+import com.lieumanh.fintracking.ui.components.WalletSelector
+import com.lieumanh.fintracking.ui.reports.ReportsContent
+import com.lieumanh.fintracking.ui.reports.ReportsUiState
+import com.lieumanh.fintracking.ui.theme.FinTheme
+import com.lieumanh.fintracking.ui.transactions.TransactionsContent
+import com.lieumanh.fintracking.ui.transactions.TransactionsUiState
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class TransactionReportUiTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    private val zone = ZoneId.systemDefault()
+    private val date = LocalDate.of(2026, 12, 30)
+    private val month = CalendarPeriod.MONTH.containing(date)
+    private val wallet = Wallet("bank", "Everyday bank", "BANK", "bank", 0xFF427CC7, 800, null,
+        true, 0, false, 1, 1)
+    private val food = Category("food", "Groceries", LedgerType.EXPENSE, null, "cart", 0xFF427CC7,
+        0, false, null, 1, 1)
+    private val row = Transaction("expense", LedgerType.EXPENSE, 200, wallet.id, null, food.id, "Weekly shop",
+        date.atStartOfDay(zone).toInstant().toEpochMilli(), 1, 1)
+
+    @Test fun walletMenuShowsSelectedOptionAndReturnsSelection() {
+        show {
+            var selection by remember { mutableStateOf<String?>(null) }
+            WalletSelector(null, listOf(wallet), selection, { selection = it },
+                Modifier.fillMaxWidth().padding(16.dp), includeTotal = true)
+        }
+        compose.onNodeWithText("Total Wallet").performClick()
+        compose.onNode(hasText("Total Wallet") and isSelected()).assertIsDisplayed()
+        compose.onNodeWithText(wallet.name).performClick()
+        compose.onNodeWithText(wallet.name).assertIsDisplayed().performClick()
+        compose.onNode(hasText(wallet.name) and isSelected()).assertIsDisplayed()
+    }
+
+    @Test fun searchCanBeClearedAndDismissedAndFiltersSurviveGrouping() {
+        show {
+            var categoryMode by remember { mutableStateOf(false) }
+            var state by remember { mutableStateOf(TransactionsUiState(
+                ready = true, wallets = listOf(wallet), categories = listOf(food),
+                walletById = mapOf(wallet.id to wallet), categoryById = mapOf(food.id to food),
+                month = month, rows = listOf(row), days = TransactionHistory.byDate(listOf(row), zone),
+                categoryGroups = TransactionHistory.byCategory(listOf(row))
+            )) }
+            TransactionsContent(
+                state, categoryMode, { categoryMode = it }, {}, {}, {},
+                { state = state.copy(search = it) }, { state = state.copy(filters = it) }
+            )
+        }
+        compose.onNodeWithContentDescription("Search").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Weekly")
+        compose.onNodeWithContentDescription("Clear search").performClick().assertDoesNotExist()
+        compose.onNodeWithContentDescription("Close search").performClick()
+        compose.onNodeWithContentDescription("Filters").performClick()
+        compose.onNodeWithText("All", ignoreCase = true).performClick()
+        compose.onNodeWithText("Expense").performClick()
+        compose.onNodeWithText("Apply").performClick()
+        compose.onNodeWithContentDescription("Filters, active").assertIsDisplayed()
+        compose.onNodeWithText("By category").performClick().assertIsSelected()
+        compose.onNodeWithText("Expense · 1 transaction").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Weekly shop", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Filters, active").assertIsDisplayed()
+    }
+
+    @Test fun reportPeriodAndCategoryActionWorkAtIncreasedFontSize() {
+        var selectedCategory: String? = null
+        show(fontScale = 1.6f) {
+            var period by remember { mutableStateOf(CalendarPeriod.MONTH) }
+            val range: DateRange = period.containing(date)
+            val data = remember(period) { ReportData.calculate(listOf(row), listOf(food), range, period, zone) }
+            ReportsContent(
+                ReportsUiState(ready = true, wallets = listOf(wallet), selectedWalletId = wallet.id,
+                    period = period, range = range, currentBalance = 600, data = data),
+                onSelectWallet = {}, onCategory = { selectedCategory = it.category?.id },
+                onPeriod = { period = it }, onShift = {}, onRange = {}, onBreakdownType = {}
+            )
+        }
+        compose.onNodeWithText("Month").performClick()
+        compose.onNodeWithText("Year").performClick()
+        compose.onNodeWithText("2026").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(food.name))
+        compose.onNodeWithText(food.name).assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(food.id, selectedCategory) }
+    }
+
+    @Test fun reportCategoryOpensScopedHistoryAndBackRestoresPeriod() {
+        val today = LocalDate.now()
+        val settings = AppSettings(language = "EN", lastWalletId = wallet.id)
+        val data = AppUiState(
+            listOf(wallet), listOf(food),
+            listOf(row.copy(transactionDate = DateRange(today, today).fromMillis())),
+            settings, ready = true
+        )
+        val container = AppContainer(compose.activity.application)
+        show {
+            FinanceApp(data, viewModel(factory = container.mainViewModelFactory),
+                viewModel(factory = container.reportExportViewModelFactory))
+        }
+        compose.onNodeWithText("Reports").performClick()
+        compose.onNodeWithText("Month").performClick()
+        compose.onNodeWithText("Day").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(food.name))
+        compose.onNodeWithText(food.name).performClick()
+        compose.onNodeWithText(wallet.name).assertIsDisplayed()
+        compose.onNodeWithText("Weekly shop", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Day"))
+        compose.onNodeWithText("Day").assertIsDisplayed()
+    }
+
+    @Test fun vietnameseTransactionControlsFitAtIncreasedFontSize() {
+        show(fontScale = 1.6f, language = "VI") {
+            val state = TransactionsUiState(ready = true, month = month, wallets = listOf(wallet))
+            TransactionsContent(state, false, {}, {}, {}, {}, {}, {})
+        }
+        compose.onNodeWithText("Tổng ví").assertIsDisplayed()
+        compose.onNodeWithText("Theo ngày").assertIsDisplayed()
+        compose.onNodeWithText("Theo danh mục").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Tìm kiếm").assertIsDisplayed()
+    }
+
+    private fun show(fontScale: Float = 1f, language: String = "EN", body: @Composable () -> Unit) {
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                val density = LocalDensity.current.density
+                CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
+                    FinTheme(AppSettings(language = language), content = body)
+                }
+            }
+        }
+    }
+}

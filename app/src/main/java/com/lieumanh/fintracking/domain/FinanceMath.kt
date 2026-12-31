@@ -3,9 +3,14 @@ package com.lieumanh.fintracking.domain
 import com.lieumanh.fintracking.domain.model.LedgerType
 import com.lieumanh.fintracking.domain.model.Transaction
 import com.lieumanh.fintracking.domain.model.Wallet
+import java.math.BigInteger
 
 data class Totals(val income: Long = 0, val expense: Long = 0) {
     val net: Long get() = Math.subtractExact(income, expense)
+}
+
+data class ExactTotals(val income: BigInteger = BigInteger.ZERO, val expense: BigInteger = BigInteger.ZERO) {
+    val net: BigInteger get() = income - expense
 }
 
 object FinanceMath {
@@ -52,19 +57,37 @@ object FinanceMath {
             visible(it, walletId, includedIds)
     }
 
-    fun totals(transactions: List<Transaction>): Totals = Totals(
-        income = transactions.asSequence().filter { it.type == LedgerType.INCOME }
-            .fold(0L) { sum, row -> Math.addExact(sum, row.amount) },
-        expense = transactions.asSequence().filter { it.type == LedgerType.EXPENSE }
-            .fold(0L) { sum, row -> Math.addExact(sum, row.amount) }
-    )
+    fun totals(transactions: List<Transaction>): Totals =
+        exactTotals(transactions).let { Totals(it.income.longValueExact(), it.expense.longValueExact()) }
+
+    fun exactTotals(transactions: List<Transaction>): ExactTotals {
+        var income = BigInteger.ZERO
+        var expense = BigInteger.ZERO
+        transactions.forEach { row ->
+            when (row.type) {
+                LedgerType.INCOME -> income += BigInteger.valueOf(row.amount)
+                LedgerType.EXPENSE -> expense += BigInteger.valueOf(row.amount)
+            }
+        }
+        return ExactTotals(income, expense)
+    }
 
     fun categoryTotals(
         transactions: List<Transaction>,
         type: String,
         parentById: Map<String, String?>
-    ): Map<String, Long> = transactions.asSequence()
+    ): Map<String, Long> = exactCategoryTotals(transactions, type, parentById)
+        .mapValues { (_, amount) -> amount.longValueExact() }
+
+    fun exactCategoryTotals(
+        transactions: List<Transaction>,
+        type: String,
+        parentById: Map<String, String?>
+    ): Map<String, BigInteger> = transactions.asSequence()
         .filter { it.type == type && it.categoryId != null }
-        .groupBy { transaction -> parentById[transaction.categoryId] ?: transaction.categoryId!! }
-        .mapValues { (_, rows) -> rows.fold(0L) { sum, row -> Math.addExact(sum, row.amount) } }
+        .groupingBy { transaction -> requireNotNull(reportCategoryId(transaction.categoryId, parentById)) }
+        .fold(BigInteger.ZERO) { sum, row -> sum + BigInteger.valueOf(row.amount) }
+
+    internal fun reportCategoryId(categoryId: String?, parentById: Map<String, String?>): String? =
+        parentById[categoryId] ?: categoryId
 }

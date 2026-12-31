@@ -86,3 +86,27 @@ fun tr(id: Int): String {
         context.createConfigurationContext(configuration).getString(id)
     }
 }
+
+@Composable
+fun appLocale(): Locale {
+    val language = LocalLanguage.current
+    val device = LocalConfiguration.current.locales[0]
+    val tag = if (language == "VI") "vi" else "en"
+    return if (device.language == tag && device.country.isNotEmpty()) device
+        else if (language == "VI") Locale.forLanguageTag("vi-VN") else Locale.US
+}
+
+@Composable
+fun tr(id: Int, vararg args: Any): String =
+    String.format(appLocale(), tr(id), *args)
+
+@Composable
+fun trQuantity(id: Int, count: Int): String {
+    val context = LocalContext.current
+    val locale = appLocale()
+    val current = LocalConfiguration.current
+    return remember(context, locale, current, id, count) {
+        val configuration = Configuration(current).apply { setLocale(locale) }
+        context.createConfigurationContext(configuration).resources.getQuantityString(id, count, count)
+    }
+}

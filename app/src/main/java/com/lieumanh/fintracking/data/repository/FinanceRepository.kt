@@ -1,6 +1,7 @@
 package com.lieumanh.fintracking.data.repository
 
 import androidx.room.withTransaction
+import com.lieumanh.fintracking.data.review.AiBackup
 import com.lieumanh.fintracking.data.local.AppDatabase
 import com.lieumanh.fintracking.data.local.CategoryEntity
 import com.lieumanh.fintracking.domain.model.LedgerType
@@ -8,6 +9,8 @@ import com.lieumanh.fintracking.data.mapper.toDomain
 import com.lieumanh.fintracking.data.local.TransactionEntity
 import com.lieumanh.fintracking.data.local.WalletEntity
 import com.lieumanh.fintracking.domain.FinanceMath
+import com.lieumanh.fintracking.domain.LedgerValidationReason
+import com.lieumanh.fintracking.domain.requireLedger
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -18,7 +21,8 @@ data class LedgerSnapshot(
     val wallets: List<WalletEntity>,
     val categories: List<CategoryEntity>,
     val transactions: List<TransactionEntity>,
-    val settings: AppSettings
+    val settings: AppSettings,
+    val ai: AiBackup? = null
 )
 
 class FinanceRepository(
@@ -173,6 +177,10 @@ class FinanceRepository(
         }
     }
 
+    suspend fun setTransactionGrouping(byCategory: Boolean) {
+        preferences.setTransactionGrouping(byCategory)
+    }
+
     suspend fun updateSettings(value: AppSettings) {
         require(value.theme in setOf("SYSTEM", "LIGHT", "DARK"))
         require(value.language in setOf("SYSTEM", "EN", "VI"))
@@ -182,8 +190,9 @@ class FinanceRepository(
 
     suspend fun snapshot(): LedgerSnapshot =
         database.withTransaction {
+            val ai = database.aiReviewDao()
             LedgerSnapshot(dao.allWallets(), dao.allCategories(), dao.allTransactions(),
-                preferences.settings.first())
+                preferences.settings.first(), AiBackup(ai.allExports(), ai.allReviews()))
         }
 
     suspend fun restore(snapshot: LedgerSnapshot) {
@@ -199,11 +208,19 @@ class FinanceRepository(
                     compareBy<CategoryEntity> { it.parentId != null }.thenBy { it.sortOrder }
                 ))
                 dao.putTransactions(snapshot.transactions)
-                preferences.update(snapshot.settings)
+                snapshot.ai?.let { backup ->
+                    val ai = database.aiReviewDao()
+                    ai.clearExports()
+                    ai.insertExports(backup.exports)
+                    ai.insertReviews(backup.reviews)
+                }
+                preferences.update(snapshot.settings, restoreGrouping = snapshot.ai != null)
             }
         } catch (error: Exception) {
             try {
-                withContext(NonCancellable) { preferences.update(previousSettings) }
+                withContext(NonCancellable) {
+                    preferences.update(previousSettings, restoreGrouping = snapshot.ai != null)
+                }
             } catch (rollback: Exception) {
                 error.addSuppressed(rollback)
             }
@@ -219,7 +236,11 @@ class FinanceRepository(
             wallets: List<WalletEntity>,
             categories: List<CategoryEntity>
         ) {
-            require(transaction.amount > 0) { "Amount must be positive" }
+            requireLedger(
+                transaction.amount > 0,
+                LedgerValidationReason.AMOUNT_NOT_POSITIVE,
+                "Amount must be positive",
+            )
             require(transaction.id.isNotBlank()) { "Transaction ID is required" }
             val walletIds = wallets.map { it.id }.toSet()
             val category = categories.firstOrNull { it.id == transaction.categoryId }

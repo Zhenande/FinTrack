@@ -6,12 +6,16 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [WalletEntity::class, CategoryEntity::class, TransactionEntity::class],
-    version = 1,
+    entities = [
+        WalletEntity::class, CategoryEntity::class, TransactionEntity::class,
+        AiExportEntity::class, AiReviewEntity::class
+    ],
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun financeDao(): FinanceDao
+    abstract fun aiReviewDao(): AiReviewDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
@@ -21,7 +25,7 @@ abstract class AppDatabase : RoomDatabase() {
                 context.applicationContext,
                 AppDatabase::class.java,
                 "fintracking.db"
-            ).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
         }
     }
 }

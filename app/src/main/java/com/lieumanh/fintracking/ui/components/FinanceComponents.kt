@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -37,26 +36,20 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 import com.lieumanh.fintracking.ui.theme.ExpenseRed
 import com.lieumanh.fintracking.ui.theme.TransferBlue
 import com.lieumanh.fintracking.ui.theme.tr
 
-fun financeIcon(name: String): ImageVector = when (name) {
+fun financeIcon(name: String, fallback: ImageVector = Icons.Default.MoreHoriz): ImageVector = when (name) {
     "restaurant" -> Icons.Default.LocalDining
     "cart" -> Icons.Default.ShoppingCart
     "car" -> Icons.Default.DirectionsCar
@@ -75,7 +68,8 @@ fun financeIcon(name: String): ImageVector = when (name) {
     "wallet" -> Icons.Default.Wallet
     "transfer" -> Icons.Default.SwapHoriz
     "spark" -> Icons.Default.AutoAwesome
-    else -> Icons.Default.MoreHoriz
+    "more" -> Icons.Default.MoreHoriz
+    else -> fallback
 }
 
 @Composable
@@ -89,7 +83,13 @@ fun FinanceIcon(icon: String, color: Long, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun MoneyText(amount: Long, style: String, kind: String, modifier: Modifier = Modifier) {
+fun MoneyText(
+    amount: Long,
+    style: String,
+    kind: String,
+    modifier: Modifier = Modifier,
+    locale: Locale? = null
+) {
     val color = when (kind) {
         "INCOME" -> MaterialTheme.colorScheme.primary
         "EXPENSE" -> ExpenseRed
@@ -97,7 +97,8 @@ fun MoneyText(amount: Long, style: String, kind: String, modifier: Modifier = Mo
         else -> MaterialTheme.colorScheme.onSurface
     }
     val prefix = if (kind == "INCOME") "+" else if (kind == "EXPENSE") "−" else ""
-    Text(prefix + moneyMagnitude(amount, style), color = color,
+    val amountText = if (locale == null) moneyMagnitude(amount, style) else moneyMagnitude(amount, style, locale)
+    Text(prefix + amountText, color = color,
         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = modifier)
 }
 
@@ -115,33 +116,6 @@ fun SummaryCard(label: String, amount: Long, style: String, kind: String, modifi
             MoneyText(amount, style, kind)
         }
     }
-}
-
-@Composable
-fun AmountField(
-    value: String, onValueChange: (String) -> Unit, label: String,
-    modifier: Modifier = Modifier, autoFocus: Boolean = false
-) {
-    val focusRequester = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(autoFocus) {
-        if (autoFocus) {
-            focusRequester.requestFocus()
-            keyboard?.show()
-        }
-    }
-    OutlinedTextField(
-        value = value,
-        onValueChange = { onValueChange(it.filter(Char::isDigit).take(18)) },
-        label = { Text(label) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        trailingIcon = { Text("₫", modifier = Modifier.padding(end = 12.dp)) },
-        supportingText = value.toLongOrNull()?.let { amount ->
-            { Text(money(amount)) }
-        },
-        modifier = modifier.fillMaxWidth().focusRequester(focusRequester)
-    )
 }
 
 @Composable

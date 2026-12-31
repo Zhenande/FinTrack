@@ -70,6 +70,9 @@ class MainViewModel(
     fun updateSettings(settings: AppSettings) =
         execute { repository.updateSettings(settings) }
 
+    fun setTransactionGrouping(byCategory: Boolean) =
+        execute { repository.setTransactionGrouping(byCategory) }
+
     fun selectWallet(id: String?) =
         updateSettings(uiState.value.settings.copy(lastWalletId = id))
 

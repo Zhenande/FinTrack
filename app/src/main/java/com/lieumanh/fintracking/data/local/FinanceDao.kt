@@ -26,6 +26,23 @@ interface FinanceDao {
     @Query("SELECT * FROM transactions ORDER BY transactionDate DESC, createdAt DESC")
     suspend fun allTransactions(): List<TransactionEntity>
 
+    @Query("""
+        SELECT t.* FROM transactions AS t
+        WHERE t.transactionDate >= :start AND t.transactionDate < :end
+          AND (:includeTransfers OR t.type != 'TRANSFER')
+          AND (
+              (:walletId IS NOT NULL AND (t.sourceWalletId = :walletId OR t.destinationWalletId = :walletId))
+              OR (:walletId IS NULL AND (
+                  (t.type IN ('EXPENSE', 'TRANSFER') AND t.sourceWalletId IN
+                      (SELECT id FROM wallets WHERE includeInTotal = 1))
+                  OR (t.type IN ('INCOME', 'TRANSFER') AND t.destinationWalletId IN
+                      (SELECT id FROM wallets WHERE includeInTotal = 1))
+              ))
+          )
+    """)
+    suspend fun reportTransactions(start: Long, end: Long, walletId: String?, includeTransfers: Boolean):
+        List<TransactionEntity>
+
     @Query("SELECT COUNT(*) FROM categories")
     suspend fun categoryCount(): Int
 

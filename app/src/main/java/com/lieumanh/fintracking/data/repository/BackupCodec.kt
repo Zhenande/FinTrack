@@ -3,16 +3,19 @@ package com.lieumanh.fintracking.data.repository
 import com.lieumanh.fintracking.data.local.CategoryEntity
 import com.lieumanh.fintracking.data.local.TransactionEntity
 import com.lieumanh.fintracking.data.local.WalletEntity
+import com.lieumanh.fintracking.data.review.AiBackupCodec
 import org.json.JSONArray
 import org.json.JSONObject
 
 object BackupCodec {
-    const val VERSION = 1
+    const val VERSION = 2
+    private const val LEDGER_ONLY_VERSION = 1
 
     fun encode(snapshot: LedgerSnapshot): String {
         BackupValidator.validate(snapshot)
         return JSONObject().apply {
-            put("version", VERSION)
+            put("version", if (snapshot.ai == null) LEDGER_ONLY_VERSION else VERSION)
+            snapshot.ai?.let { put("ai_review", AiBackupCodec.encode(it)) }
             put("wallets", JSONArray().apply { snapshot.wallets.forEach { put(walletJson(it)) } })
             put("categories", JSONArray().apply { snapshot.categories.forEach { put(categoryJson(it)) } })
             put("transactions", JSONArray().apply { snapshot.transactions.forEach { put(transactionJson(it)) } })
@@ -21,13 +24,17 @@ object BackupCodec {
                 put("language", snapshot.settings.language)
                 put("currencyStyle", snapshot.settings.currencyStyle)
                 put("lastWalletId", snapshot.settings.lastWalletId)
+                if (snapshot.ai != null) put("groupTransactionsByCategory", snapshot.settings.groupTransactionsByCategory)
             })
         }.toString(2)
     }
 
     fun decode(json: String): LedgerSnapshot {
         val root = JSONObject(json)
-        require(root.integer("version") == VERSION) { "Unsupported backup version" }
+        val version = root.integer("version")
+        require(version == LEDGER_ONLY_VERSION || version == VERSION) { "Unsupported backup version" }
+        val ai = if (version == VERSION)
+            AiBackupCodec.decode(requireNotNull(root.optJSONObject("ai_review"))) else null
         val settings = root.getJSONObject("settings")
         val snapshot = LedgerSnapshot(
             wallets = root.getJSONArray("wallets").objects().map { row ->
@@ -57,8 +64,10 @@ object BackupCodec {
             },
             settings = AppSettings(
                 settings.string("theme"), settings.string("language"),
-                settings.string("currencyStyle"), settings.nullableString("lastWalletId")
-            )
+                settings.string("currencyStyle"), settings.nullableString("lastWalletId"),
+                if (version == VERSION) settings.boolean("groupTransactionsByCategory") else false
+            ),
+            ai
         )
         BackupValidator.validate(snapshot)
         return snapshot

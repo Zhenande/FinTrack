@@ -1,66 +1,67 @@
 package com.lieumanh.fintracking.ui.reports
 
-import com.lieumanh.fintracking.R
-
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lieumanh.fintracking.R
+import com.lieumanh.fintracking.domain.CalendarPeriod
+import com.lieumanh.fintracking.domain.DateRange
+import com.lieumanh.fintracking.domain.ReportSlice
 import com.lieumanh.fintracking.domain.model.Category
 import com.lieumanh.fintracking.domain.model.LedgerType
 import com.lieumanh.fintracking.domain.model.Transaction
 import com.lieumanh.fintracking.domain.model.Wallet
-import com.lieumanh.fintracking.domain.FinanceMath
 import com.lieumanh.fintracking.ui.components.ChoiceField
-import com.lieumanh.fintracking.ui.components.DateRange
-import com.lieumanh.fintracking.ui.components.DateRangeSaver
+import com.lieumanh.fintracking.ui.components.DateRangeFields
 import com.lieumanh.fintracking.ui.components.EmptyMessage
 import com.lieumanh.fintracking.ui.components.FinanceIcon
-import com.lieumanh.fintracking.ui.components.PeriodPicker
-import com.lieumanh.fintracking.ui.components.SummaryCard
-import com.lieumanh.fintracking.ui.formatting.categoryName
+import com.lieumanh.fintracking.ui.components.PeriodNavigation
+import com.lieumanh.fintracking.ui.components.WalletSelector
 import com.lieumanh.fintracking.ui.components.money
-import com.lieumanh.fintracking.ui.theme.ExpenseRed
+import com.lieumanh.fintracking.ui.components.periodLabel
+import com.lieumanh.fintracking.ui.formatting.categoryName
+import com.lieumanh.fintracking.ui.theme.appLocale
 import com.lieumanh.fintracking.ui.theme.tr
 import java.math.BigDecimal
-import java.math.RoundingMode
-import java.time.Instant
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
+import java.text.NumberFormat
+import java.time.temporal.WeekFields
 
 @Composable
 fun ReportsScreen(
@@ -70,194 +71,182 @@ fun ReportsScreen(
     selectedWalletId: String?,
     style: String,
     onSelectWallet: (String?) -> Unit,
-    onCategory: (String, DateRange) -> Unit
+    onCategory: (String?, String, DateRange, String?) -> Unit,
+    onExport: ((ReportsUiState) -> Unit)? = null,
+    onAiReview: (() -> Unit)? = null
 ) {
     val model: ReportsViewModel = viewModel()
-    LaunchedEffect(model, wallets, categories, transactions, selectedWalletId, style) {
-        model.setSources(wallets, categories, transactions, selectedWalletId, style)
+    val firstDayOfWeek = WeekFields.of(appLocale()).firstDayOfWeek
+    LaunchedEffect(model, wallets, categories, transactions, selectedWalletId, style, firstDayOfWeek) {
+        model.setSources(wallets, categories, transactions, selectedWalletId, style, firstDayOfWeek)
     }
     val state by model.uiState.collectAsStateWithLifecycle()
     if (!state.ready) {
         CircularProgressIndicator()
     } else {
-        ReportsContent(state, onSelectWallet, onCategory,
-            model::setPreset, model::setRange, model::setBreakdownType)
+        ReportsContent(
+            state, onSelectWallet,
+            { slice -> onCategory(slice.category?.id, state.breakdownType, state.range, state.selectedWalletId) },
+            model::setPeriod, model::shiftPeriod, model::setRange, model::setBreakdownType,
+            onExport?.let { { it(state) } }, onAiReview
+        )
     }
 }
 
 @Composable
-fun ReportsContent(
+internal fun ReportsContent(
     state: ReportsUiState,
     onSelectWallet: (String?) -> Unit,
-    onCategory: (String, DateRange) -> Unit,
-    onPreset: (String) -> Unit,
+    onCategory: (ReportSlice) -> Unit,
+    onPeriod: (CalendarPeriod) -> Unit,
+    onShift: (Long) -> Unit,
     onRange: (DateRange) -> Unit,
     onBreakdownType: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onExport: (() -> Unit)? = null,
+    onAiReview: (() -> Unit)? = null
 ) {
-    val wallets = state.wallets
-    val selectedWalletId = state.selectedWalletId
-    val style = state.style
-    val range = state.range
-    val preset = state.preset
-    val breakdownType = state.breakdownType
-    val totals = state.totals
-    val breakdown = state.breakdown
-    val trend = state.trend
+    val isExpense = state.breakdownType == LedgerType.EXPENSE
+    val breakdownLabel = tr(if (isExpense) R.string.app_period_expenses else R.string.app_period_income)
+    val breakdownTotal = if (isExpense) state.totals.expense else state.totals.income
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(11.dp)
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        item {
-            Text(tr(R.string.app_reports), style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold)
-        }
-        item {
-            ChoiceField(tr(R.string.app_wallet), wallets.firstOrNull { it.id == selectedWalletId },
-                listOf<Wallet?>(null) + wallets,
-                { it?.name ?: tr(R.string.app_total_wallet) }, { onSelectWallet(it?.id) },
-                emptyLabel = tr(R.string.app_total_wallet))
-        }
-        item {
-            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                items(listOf("MONTH", "LAST", "YEAR", "CUSTOM")) { option ->
-                    FilterChip(preset == option, onClick = { onPreset(option) },
-                        label = { Text(when (option) {
-                        "LAST" -> tr(R.string.app_last_month)
-                        "YEAR" -> tr(R.string.app_this_year)
-                        "CUSTOM" -> tr(R.string.app_custom)
-                        else -> tr(R.string.app_this_month)
-                    }) })
-                }
-            }
-        }
-        if (preset == "CUSTOM") item { PeriodPicker(range, onRange, includeYear = true) }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SummaryCard(tr(R.string.app_income), totals.income, style, LedgerType.INCOME, Modifier.weight(1f))
-                SummaryCard(tr(R.string.app_expense), totals.expense, style, LedgerType.EXPENSE, Modifier.weight(1f))
-            }
-        }
-        item {
-            SummaryCard(tr(R.string.app_net_cash_flow), totals.net, style, "NET", Modifier.fillMaxWidth())
-        }
-        item {
-            Text(tr(R.string.app_breakdown), style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                FilterChip(breakdownType == LedgerType.EXPENSE,
-                    onClick = { onBreakdownType(LedgerType.EXPENSE) },
-                    label = { Text(tr(R.string.app_expense)) })
-                FilterChip(breakdownType == LedgerType.INCOME,
-                    onClick = { onBreakdownType(LedgerType.INCOME) },
-                    label = { Text(tr(R.string.app_income)) })
-            }
-        }
-        if (breakdown.isEmpty()) item {
-            EmptyMessage(tr(R.string.app_no_report_data),
-                tr(R.string.app_transactions_in_this_period_will_appear_here))
-        } else {
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    Donut(breakdown)
-                }
-            }
-            items(breakdown, key = { it.category.id }) { slice ->
-                val total = if (breakdownType == LedgerType.EXPENSE) totals.expense else totals.income
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable { onCategory(slice.category.id, range) },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-                ) {
-                    Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FinanceIcon(slice.category.icon, slice.category.color)
-                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                            Text(categoryName(slice.category), fontWeight = FontWeight.Medium)
-                            Text(percent(slice.amount, total) + "%", style = MaterialTheme.typography.bodySmall)
-                        }
-                        Text(money(slice.amount, style), fontWeight = FontWeight.SemiBold)
+        item(key = "header") {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr(R.string.app_reports), Modifier.weight(1f),
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                if (onExport != null) {
+                    IconButton(onClick = onExport) {
+                        Icon(Icons.Default.FileDownload, contentDescription = tr(R.string.xlsx_action))
                     }
                 }
             }
         }
-        item {
-            Spacer(Modifier.height(5.dp))
-            Text(tr(R.string.app_income_vs_expense_trend),
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        if (onAiReview != null) item(key = "ai-review") {
+            OutlinedButton(onClick = onAiReview, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(tr(R.string.ai_entry))
+            }
         }
-        if (trend.all { it.income == 0L && it.expense == 0L }) item {
-            EmptyMessage(tr(R.string.app_no_trend_yet),
-                tr(R.string.app_add_income_or_expense_transactions))
+        item(key = "wallet") {
+            WalletSelector(null, state.wallets, state.selectedWalletId, onSelectWallet, includeTotal = true)
+        }
+        item(key = "period") {
+            ChoiceField(tr(R.string.app_reporting_period), state.period, CalendarPeriod.entries,
+                { tr(it.labelResource) }, onPeriod)
+            val previous: (() -> Unit)? = if (state.period == CalendarPeriod.CUSTOM) null else ({ onShift(-1) })
+            val next: (() -> Unit)? = if (state.period == CalendarPeriod.CUSTOM) null else ({ onShift(1) })
+            PeriodNavigation(periodLabel(state.range, state.period), previous, next)
+            if (state.period == CalendarPeriod.CUSTOM) DateRangeFields(state.range, onRange)
+        }
+        if (state.calculating) {
+            item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         } else {
-            item { TrendChart(trend) }
-        }
-    }
-}
-
-private fun percent(amount: Long, total: Long): String =
-    if (total == 0L) "0" else BigDecimal.valueOf(amount)
-        .multiply(BigDecimal.valueOf(100))
-        .divide(BigDecimal.valueOf(total), 1, RoundingMode.HALF_UP)
-        .stripTrailingZeros().toPlainString()
-
-@Composable
-private fun Donut(slices: List<ReportSlice>) {
-    val total = slices.sumOf { it.amount }
-    Canvas(Modifier.size(172.dp).padding(12.dp)) {
-        var start = -90f
-        slices.forEach { slice ->
-            val sweep = BigDecimal.valueOf(slice.amount)
-                .multiply(BigDecimal.valueOf(360))
-                .divide(BigDecimal.valueOf(total), 5, RoundingMode.HALF_UP).toFloat()
-            drawArc(
-                color = Color(slice.category.color),
-                startAngle = start,
-                sweepAngle = sweep.coerceAtLeast(0.3f),
-                useCenter = false,
-                style = Stroke(width = 26.dp.toPx(), cap = StrokeCap.Butt)
-            )
-            start += sweep
-        }
-    }
-}
-
-@Composable
-private fun TrendChart(points: List<ReportTrend>) {
-    val primary = MaterialTheme.colorScheme.primary
-    val expense = ExpenseRed
-    val max = points.maxOf { maxOf(it.income, it.expense) }.coerceAtLeast(1)
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Canvas(Modifier.fillMaxWidth().height(150.dp)) {
-                val barGroup = size.width / points.size
-                val barWidth = (barGroup * 0.3f).coerceAtMost(15.dp.toPx())
-                points.forEachIndexed { index, point ->
-                    val x = index * barGroup + barGroup * 0.18f
-                    val incomeHeight = size.height * (BigDecimal.valueOf(point.income)
-                        .divide(BigDecimal.valueOf(max), 6, RoundingMode.HALF_UP).toFloat())
-                    val expenseHeight = size.height * (BigDecimal.valueOf(point.expense)
-                        .divide(BigDecimal.valueOf(max), 6, RoundingMode.HALF_UP).toFloat())
-                    drawRect(primary, topLeft = androidx.compose.ui.geometry.Offset(x, size.height - incomeHeight),
-                        size = androidx.compose.ui.geometry.Size(barWidth, incomeHeight))
-                    drawRect(expense, topLeft = androidx.compose.ui.geometry.Offset(x + barWidth + 2.dp.toPx(),
-                        size.height - expenseHeight),
-                        size = androidx.compose.ui.geometry.Size(barWidth, expenseHeight))
+            item(key = "balance") {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                        Text(tr(R.string.app_current_balance), style = MaterialTheme.typography.labelLarge)
+                        Text(money(state.currentBalance, state.style, appLocale()),
+                            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-            Spacer(Modifier.height(9.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("● " + tr(R.string.app_income), color = primary, style = MaterialTheme.typography.labelSmall)
-                Text("● " + tr(R.string.app_expense), color = expense, style = MaterialTheme.typography.labelSmall)
+            item(key = "summary") { ReportSummary(state) }
+            item(key = "trend") {
+                Text(tr(R.string.app_income_vs_expense_trend), Modifier.padding(top = 10.dp),
+                    style = MaterialTheme.typography.titleLarge)
+                if (state.trend.maximum.signum() == 0) {
+                    EmptyMessage(tr(R.string.app_no_trend_yet), tr(R.string.app_add_income_or_expense_transactions))
+                } else {
+                    TrendChart(state.trend, state.range, state.style)
+                }
             }
-            Text(if (points.size > 12) tr(R.string.app_bars_by_day_or_month)
-                else points.joinToString("  ") { it.label },
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            item(key = "breakdown-heading") {
+                Text(tr(R.string.app_breakdown), Modifier.padding(top = 10.dp),
+                    style = MaterialTheme.typography.titleLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf(LedgerType.EXPENSE, LedgerType.INCOME).forEachIndexed { index, type ->
+                        SegmentedButton(
+                            selected = state.breakdownType == type,
+                            onClick = { onBreakdownType(type) },
+                            shape = SegmentedButtonDefaults.itemShape(index, 2)
+                        ) { Text(tr(if (index == 0) R.string.app_expense else R.string.app_income)) }
+                    }
+                }
+            }
+            if (state.breakdown.isEmpty()) {
+                item(key = "empty-breakdown") {
+                    EmptyMessage(tr(if (isExpense) R.string.app_no_period_expenses else R.string.app_no_period_income),
+                        tr(R.string.app_transactions_in_this_period_will_appear_here))
+                }
+            } else {
+                item(key = "donut") {
+                    ReportDonut(state.breakdown, breakdownLabel, breakdownTotal, state.style, onCategory)
+                }
+                items(state.breakdown, key = { "slice:" + it.category?.id.orEmpty() }, contentType = { "slice" }) {
+                    BreakdownRow(it, state.style) { onCategory(it) }
+                }
+            }
         }
+    }
+}
+
+private val CalendarPeriod.labelResource: Int
+    get() = when (this) {
+        CalendarPeriod.DAY -> R.string.app_period_day
+        CalendarPeriod.WEEK -> R.string.app_period_week
+        CalendarPeriod.MONTH -> R.string.app_period_month
+        CalendarPeriod.YEAR -> R.string.app_period_year
+        CalendarPeriod.CUSTOM -> R.string.app_custom_range
+    }
+
+@Composable
+private fun ReportSummary(state: ReportsUiState) {
+    val locale = appLocale()
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+        val entries = listOf(
+            Triple(R.string.app_period_income, state.totals.income, MaterialTheme.colorScheme.primary),
+            Triple(R.string.app_period_expenses, state.totals.expense, MaterialTheme.colorScheme.error),
+            Triple(R.string.app_net_cash_flow, state.totals.net, MaterialTheme.colorScheme.onSurface)
+        )
+        entries.forEach { (label, amount, color) ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr(label), Modifier.weight(1f).padding(end = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium)
+                Text(money(amount, state.style, locale), color = color, style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        HorizontalDivider()
+    }
+}
+
+@Composable
+private fun BreakdownRow(slice: ReportSlice, style: String, onClick: () -> Unit) {
+    val locale = appLocale()
+    val percentFormat = remember(locale) {
+        NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 1 }
+    }
+    val contribution = if (slice.fraction < BigDecimal("0.001")) {
+        tr(R.string.app_less_than_percent, percentFormat.format(BigDecimal("0.001")))
+    } else percentFormat.format(slice.fraction)
+    val color = slice.category?.color ?: 0xFF5E82A3
+    Column {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FinanceIcon(slice.category?.icon ?: "more", color)
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                Text(slice.category?.let { categoryName(it) } ?: tr(R.string.app_uncategorized),
+                    style = MaterialTheme.typography.titleSmall)
+                Text(contribution, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(money(slice.amount, style, locale), style = MaterialTheme.typography.titleSmall)
+        }
+        HorizontalDivider()
     }
 }

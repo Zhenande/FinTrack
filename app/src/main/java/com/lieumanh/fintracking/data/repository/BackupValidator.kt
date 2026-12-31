@@ -3,9 +3,11 @@ package com.lieumanh.fintracking.data.repository
 import com.lieumanh.fintracking.domain.model.LedgerType
 import com.lieumanh.fintracking.data.mapper.toDomain
 import com.lieumanh.fintracking.domain.FinanceMath
+import com.lieumanh.fintracking.data.review.AiBackupCodec
 
 object BackupValidator {
     fun validate(snapshot: LedgerSnapshot) {
+        snapshot.ai?.let(AiBackupCodec::validate)
         require(snapshot.wallets.map { it.id }.toSet().size == snapshot.wallets.size)
         require(snapshot.categories.map { it.id }.toSet().size == snapshot.categories.size)
         require(snapshot.transactions.map { it.id }.toSet().size == snapshot.transactions.size)
