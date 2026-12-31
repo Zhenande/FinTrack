@@ -3,6 +3,9 @@ package com.lieumanh.fintracking.ui.wallets
 import com.lieumanh.fintracking.R
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -223,11 +226,13 @@ fun WalletsScreen(
 fun WalletForm(
     existing: Wallet?,
     count: Int,
-    onSave: (Wallet) -> Unit,
+    onSave: (Wallet, Boolean, () -> Unit) -> Unit,
     onBack: () -> Unit,
     currencyStyle: String,
     modifier: Modifier = Modifier,
+    shortcutSelected: Boolean = false,
 ) {
+    var showShortcut by rememberSaveable(existing?.id) { mutableStateOf(shortcutSelected) }
     var name by rememberSaveable(existing?.id) { mutableStateOf(existing?.name ?: "") }
     var type by rememberSaveable(existing?.id) { mutableStateOf(existing?.type ?: "CASH") }
     val opening = rememberAmountInputState(existing?.id, initialText = existing?.initialBalance?.toString() ?: "0")
@@ -240,7 +245,9 @@ fun WalletForm(
     var include by rememberSaveable(existing?.id) { mutableStateOf(existing?.includeInTotal ?: true) }
     var color by rememberSaveable(existing?.id) { mutableStateOf(existing?.color ?: palette[count % palette.size]) }
     var error by remember { mutableStateOf(false) }
-    val now = System.currentTimeMillis()
+    val walletId = rememberSaveable(existing?.id) { existing?.id ?: UUID.randomUUID().toString() }
+    val createdAt = rememberSaveable(existing?.id) { existing?.createdAt ?: System.currentTimeMillis() }
+    var saving by remember { mutableStateOf(false) }
     CalculatorForm(activeAmount, formatter, modifier) {
         Text(if (existing == null) tr(R.string.app_new_wallet) else tr(R.string.app_edit_wallet),
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -264,6 +271,17 @@ fun WalletForm(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(include, onCheckedChange = { include = it })
             Text(tr(R.string.app_include_in_total_wallet))
+        }
+        if (existing?.isArchived != true) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                    value = showShortcut, role = Role.Checkbox, onValueChange = { showShortcut = it }
+                ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(showShortcut, onCheckedChange = null)
+                Text(tr(R.string.quick_wallet_toggle), Modifier.padding(start = 8.dp))
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             palette.forEach { swatch ->
@@ -293,16 +311,17 @@ fun WalletForm(
                 if (name.isBlank()) {
                     error = true
                 } else {
+                    saving = true
                     onSave(Wallet(
-                        id = existing?.id ?: UUID.randomUUID().toString(), name = name.trim(),
+                        id = walletId, name = name.trim(),
                         type = type, icon = walletIcon(type), color = color, initialBalance = balance,
                         creditLimit = credit,
                         includeInTotal = include, sortOrder = existing?.sortOrder ?: count,
                         isArchived = existing?.isArchived ?: false,
-                        createdAt = existing?.createdAt ?: now, updatedAt = now
-                    ))
+                        createdAt = createdAt, updatedAt = System.currentTimeMillis()
+                    ), showShortcut) { saving = false }
                 }
-            }, modifier = Modifier.weight(1f)) { Text(tr(R.string.app_save)) }
+            }, modifier = Modifier.weight(1f), enabled = !saving) { Text(tr(R.string.app_save)) }
         }
     }
 }

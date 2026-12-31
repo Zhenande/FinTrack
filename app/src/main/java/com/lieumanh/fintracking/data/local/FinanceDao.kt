@@ -11,7 +11,7 @@ interface FinanceDao {
     @Query("SELECT * FROM wallets ORDER BY sortOrder, createdAt")
     fun wallets(): Flow<List<WalletEntity>>
 
-    @Query("SELECT * FROM categories ORDER BY type, sortOrder, createdAt")
+    @Query("SELECT * FROM categories ORDER BY type, sortOrder, createdAt, id")
     fun categories(): Flow<List<CategoryEntity>>
 
     @Query("SELECT * FROM transactions ORDER BY transactionDate DESC, createdAt DESC")
@@ -20,7 +20,7 @@ interface FinanceDao {
     @Query("SELECT * FROM wallets ORDER BY sortOrder, createdAt")
     suspend fun allWallets(): List<WalletEntity>
 
-    @Query("SELECT * FROM categories ORDER BY type, sortOrder, createdAt")
+    @Query("SELECT * FROM categories ORDER BY type, sortOrder, createdAt, id")
     suspend fun allCategories(): List<CategoryEntity>
 
     @Query("SELECT * FROM transactions ORDER BY transactionDate DESC, createdAt DESC")
@@ -43,8 +43,26 @@ interface FinanceDao {
     suspend fun reportTransactions(start: Long, end: Long, walletId: String?, includeTransfers: Boolean):
         List<TransactionEntity>
 
-    @Query("SELECT COUNT(*) FROM categories")
-    suspend fun categoryCount(): Int
+    @Query("SELECT choice FROM category_setup WHERE id = 1")
+    fun categorySetup(): Flow<String?>
+
+    @Query("SELECT choice FROM category_setup WHERE id = 1")
+    suspend fun readCategorySetup(): String?
+
+    @Upsert
+    suspend fun putCategorySetup(setup: CategorySetupEntity)
+
+    @Query("SELECT COUNT(*) FROM transactions WHERE categoryId = :id")
+    suspend fun categoryTransactionCount(id: String): Int
+
+    @Query("UPDATE transactions SET categoryId = :replacementId WHERE categoryId = :id")
+    suspend fun reassignCategory(id: String, replacementId: String)
+
+    @Query("DELETE FROM categories WHERE id = :id")
+    suspend fun deleteCategory(id: String)
+
+    @Query("DELETE FROM categories WHERE parentId IS NOT NULL")
+    suspend fun clearSubcategories()
 
     @Upsert
     suspend fun putWallet(wallet: WalletEntity)

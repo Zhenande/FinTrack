@@ -2,6 +2,7 @@ package com.lieumanh.fintracking
 
 import com.lieumanh.fintracking.data.local.CategoryEntity
 import com.lieumanh.fintracking.domain.model.LedgerType
+import com.lieumanh.fintracking.domain.model.CategorySetup
 import com.lieumanh.fintracking.data.local.TransactionEntity
 import com.lieumanh.fintracking.data.local.WalletEntity
 import com.lieumanh.fintracking.data.repository.AppSettings
@@ -81,6 +82,30 @@ class BackupCodecTest {
             root.getJSONArray("wallets").getJSONObject(1).put("id", "bank")
             BackupCodec.decode(root.toString())
         }
+    }
+
+    @Test fun customizationRoundTripsAndLegacyBackupsDefaultToDisabled() {
+        val customized = original.copy(
+            categories = listOf(food.copy(sortOrder = 2), groceries.copy(isArchived = true), salary),
+            settings = original.settings.copy(quickEnabled = true, quickWalletIds = listOf(card.id, bank.id)),
+            categorySetup = CategorySetup.SUGGESTED
+        )
+        assertEquals(customized, BackupCodec.decode(BackupCodec.encode(customized)))
+        val empty = customized.copy(categories = emptyList(), transactions = emptyList(), categorySetup = CategorySetup.EMPTY)
+        assertEquals(empty, BackupCodec.decode(BackupCodec.encode(empty)))
+
+        val legacy = JSONObject(BackupCodec.encode(empty)).apply {
+            remove("categorySetup")
+            getJSONObject("settings").apply {
+                remove("quickEnabled")
+                remove("quickWalletIds")
+            }
+        }
+        val restored = BackupCodec.decode(legacy.toString())
+        assertEquals(emptyList<CategoryEntity>(), restored.categories)
+        assertEquals(null, restored.categorySetup)
+        assertEquals(false, restored.settings.quickEnabled)
+        assertEquals(emptyList<String>(), restored.settings.quickWalletIds)
     }
 
     private fun wallet(id: String, opening: Long, type: String = "BANK") = WalletEntity(

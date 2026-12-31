@@ -4,6 +4,7 @@ import com.lieumanh.fintracking.data.local.CategoryEntity
 import com.lieumanh.fintracking.data.local.TransactionEntity
 import com.lieumanh.fintracking.data.local.WalletEntity
 import com.lieumanh.fintracking.data.review.AiBackupCodec
+import com.lieumanh.fintracking.domain.model.CategorySetup
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -17,6 +18,7 @@ object BackupCodec {
             put("version", if (snapshot.ai == null) LEDGER_ONLY_VERSION else VERSION)
             snapshot.ai?.let { put("ai_review", AiBackupCodec.encode(it)) }
             put("wallets", JSONArray().apply { snapshot.wallets.forEach { put(walletJson(it)) } })
+            snapshot.categorySetup?.let { put("categorySetup", it.name) }
             put("categories", JSONArray().apply { snapshot.categories.forEach { put(categoryJson(it)) } })
             put("transactions", JSONArray().apply { snapshot.transactions.forEach { put(transactionJson(it)) } })
             put("settings", JSONObject().apply {
@@ -24,6 +26,9 @@ object BackupCodec {
                 put("language", snapshot.settings.language)
                 put("currencyStyle", snapshot.settings.currencyStyle)
                 put("lastWalletId", snapshot.settings.lastWalletId)
+                put("quickEnabled", snapshot.settings.quickEnabled)
+                val walletIds = snapshot.wallets.mapTo(HashSet()) { it.id }
+                put("quickWalletIds", JSONArray(snapshot.settings.quickWalletIds.filter { it in walletIds }))
                 if (snapshot.ai != null) put("groupTransactionsByCategory", snapshot.settings.groupTransactionsByCategory)
             })
         }.toString(2)
@@ -65,9 +70,18 @@ object BackupCodec {
             settings = AppSettings(
                 settings.string("theme"), settings.string("language"),
                 settings.string("currencyStyle"), settings.nullableString("lastWalletId"),
-                if (version == VERSION) settings.boolean("groupTransactionsByCategory") else false
+                if (version == VERSION) settings.boolean("groupTransactionsByCategory") else false,
+                if (settings.has("quickEnabled")) settings.boolean("quickEnabled") else false,
+                if (settings.has("quickWalletIds")) settings.getJSONArray("quickWalletIds").let { ids ->
+                    List(ids.length()) { index ->
+                        val value = ids.get(index)
+                        require(value is String) { "Invalid quick transaction wallet ID" }
+                        value
+                    }
+                } else emptyList()
             ),
-            ai
+            ai,
+            root.nullableString("categorySetup")?.let(CategorySetup::valueOf)
         )
         BackupValidator.validate(snapshot)
         return snapshot

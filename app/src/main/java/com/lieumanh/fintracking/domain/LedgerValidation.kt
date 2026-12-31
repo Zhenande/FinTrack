@@ -1,6 +1,9 @@
 package com.lieumanh.fintracking.domain
 
 enum class LedgerValidationReason {
+    CATEGORY_HAS_CHILDREN,
+    CATEGORY_DELETE_CHANGED,
+    CATEGORY_REPLACEMENT_REQUIRED,
     AMOUNT_NOT_POSITIVE,
     TRANSACTION_ID_REQUIRED,
     INVALID_INCOME,

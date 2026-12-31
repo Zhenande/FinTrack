@@ -37,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lieumanh.fintracking.domain.model.Category
+import com.lieumanh.fintracking.domain.model.activeCategories
+import com.lieumanh.fintracking.domain.model.inCategoryHierarchyOrder
 import com.lieumanh.fintracking.domain.model.LedgerType
 import com.lieumanh.fintracking.domain.model.Transaction
 import com.lieumanh.fintracking.domain.model.Wallet
@@ -73,6 +75,9 @@ fun TransactionForm(
     onBack: () -> Unit,
     currencyStyle: String,
     modifier: Modifier = Modifier,
+    onAddCategory: ((String) -> Unit)? = null,
+    addedCategoryId: String? = null,
+    onCategoryResultHandled: () -> Unit = {},
 ) {
     val activeWallets = wallets.filter {
         !it.isArchived || (!duplicate &&
@@ -106,13 +111,20 @@ fun TransactionForm(
     var timeOpen by remember { mutableStateOf(false) }
     val dateTime = Instant.ofEpochMilli(dateMillis).atZone(ZoneId.systemDefault()).toLocalDateTime()
     val timeState = rememberTimePickerState(dateTime.hour, dateTime.minute, is24Hour = true)
-    val availableCategories = categories.filter {
-        val parentArchived = categories.firstOrNull { parent -> parent.id == it.parentId }?.isArchived == true
-        it.type == type && ((!it.isArchived && !parentArchived) ||
-            (!duplicate && it.id == existing?.categoryId))
+    val availableCategories = remember(categories, type, existing?.categoryId, duplicate) {
+        val activeIds = categories.activeCategories().mapTo(HashSet()) { it.id }
+        categories.filter {
+            it.type == type && (it.id in activeIds || (!duplicate && it.id == existing?.categoryId))
+        }.inCategoryHierarchyOrder()
     }
-    val pickedCategory = categories.firstOrNull { it.id == categoryId }
-    val selectedCategory = pickedCategory?.takeIf { it.type == type }
+    val selectedCategory = availableCategories.firstOrNull { it.id == categoryId }
+    LaunchedEffect(addedCategoryId, availableCategories) {
+        val id = addedCategoryId ?: return@LaunchedEffect
+        if (availableCategories.any { it.id == id }) {
+            categoryId = id
+            onCategoryResultHandled()
+        }
+    }
     CalculatorForm(activeAmount, formatter, modifier) {
         Text(if (duplicate) tr(R.string.app_duplicate_transaction)
             else if (existing == null) tr(R.string.app_add_transaction)
@@ -160,6 +172,12 @@ fun TransactionForm(
                 ChoiceField(tr(R.string.app_category), selectedCategory,
                     availableCategories, { categoryName(it) }, { categoryId = it.id })
             }
+        }
+        if (type != LedgerType.TRANSFER && onAddCategory != null) {
+            if (availableCategories.isEmpty()) {
+                Text(tr(R.string.category_empty_transaction), style = MaterialTheme.typography.bodyMedium)
+            }
+            TextButton(onClick = { onAddCategory(type) }) { Text(tr(R.string.app_add_category)) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DatePickerButton(dateTime.toLocalDate().toString(), dateTime.toLocalDate(), { date ->

@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import com.lieumanh.fintracking.R
 import com.lieumanh.fintracking.domain.DateRange
 import com.lieumanh.fintracking.domain.model.Category
+import com.lieumanh.fintracking.domain.model.activeCategories
+import com.lieumanh.fintracking.domain.model.inCategoryHierarchyOrder
 import com.lieumanh.fintracking.domain.model.LedgerType
 import com.lieumanh.fintracking.ui.components.ChoiceField
 import com.lieumanh.fintracking.ui.components.DateRangeFields
@@ -53,8 +55,12 @@ internal fun TransactionFilterSheet(
     var range by rememberSaveable(stateSaver = DateRangeSaver) {
         mutableStateOf(applied.customRange ?: visibleRange)
     }
-    val options = remember(categories, type) {
-        listOf(CategoryOption(null)) + categories.filter { type == "ALL" || it.type == type }.map(::CategoryOption)
+    val options = remember(categories, type, applied.categoryId) {
+        val activeIds = categories.activeCategories().mapTo(HashSet()) { it.id }
+        val selectable = categories.filter {
+            (it.id in activeIds || it.id == applied.categoryId) && (type == "ALL" || it.type == type)
+        }.inCategoryHierarchyOrder()
+        listOf(CategoryOption(null)) + selectable.map(::CategoryOption)
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(

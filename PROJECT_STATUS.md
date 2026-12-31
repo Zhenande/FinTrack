@@ -2,6 +2,22 @@
 
 Updated: 2026-12-31
 
+## Bottom navigation labels
+
+- Bottom navigation labels fit to one line within each tab. A label uses an ellipsis if it still exceeds the available width at the minimum text size.
+- Debug and isolated APK assembly, JVM tests, and Debug lint passed. On the API 37 Pixel 7 Pro emulator, the full English Transactions label appeared on one line with the other tabs at default font scale. Other display widths and font scales were outside this device check.
+
+## Quick transactions and customizable categories
+
+- More → Quick Transaction and the wallet form share ordered DataStore selections. The global switch defaults to off. One silent, private notification shows up to three wallet shortcuts, with a wallet picker reachable from its collapsed content and overflow action. A shortcut uses an immutable wallet-specific PendingIntent and the existing Add Transaction screen. FinTrack asks before discarding an open draft. The app refreshes after launch, preference or wallet changes, and Android notification settings changes. The boot receiver can restore the notification when Android delivers the broadcast.
+- Categories support optional starter setup, persistent empty lists, drag and menu ordering within sibling groups, archiving, restoration, and confirmed deletion. A category with transactions can be archived or reassigned to an active category of the same type and deleted in one Room transaction. Parents with children require those children to be moved first. Reassignment preserves ledger amounts and is reflected in the existing AI review fingerprint.
+- Room migration 2 → 3 adds only the category setup table and marks upgraded databases as initialized. Existing category IDs, sort orders, ledger records, and AI review tables are preserved. Backup versions 1 and 2 remain readable. Optional fields preserve setup and shortcut settings, and backups without those fields restore with shortcuts off and category setup complete. The existing Room/DataStore crash-consistency limitation still applies.
+- Debug and isolated instrumented APKs assembled successfully. Debug lint, 53 JVM tests, and all 23 instrumentation tests passed on the API 37 Pixel 7 Pro emulator. The connected run used a temporary Android user and the dedicated instrumented application ID. Coverage includes Room migration, backup compatibility, empty setup, category reassignment and financial totals, shortcut preferences, PendingIntent identity, cold and warm transaction navigation, notification rendering and cancellation, and a single category reorder committed on drop.
+
+- The live Android 17 notification shade displayed three individually clickable cash, bank, and card shortcuts. Each action opened the intended wallet. Creating a category from the cash transaction selected it on return and preserved the wallet and 12,000 VND draft amount. The warm shortcut's Keep editing action preserved the draft. [System shade capture](verification-screenshots/quick-transaction-shade.svg)
+- A connected notification test verified that renaming and archiving selected wallets updated the posted notification, disabling removed it, re-enabling preserved the order, and removing the remaining selections canceled it. [Shade with overflow](verification-screenshots/fintrack-quick-shade.png) · [Shortcut settings](verification-screenshots/fintrack-quick-settings.png) · [Category management](verification-screenshots/fintrack-category-management.png)
+- Device coverage is limited to API 37. Reboot restoration, older Android versions, manufacturer-specific notification layouts, and the notification permission-denial prompt remain unverified.
+
 ## Manual AI financial review
 
 - Reports opens a monthly review screen with wallet scope, privacy-controlled AI workbook export, a copyable prompt, and preview of pasted or selected JSON files. The workflow is available in English and Vietnamese and uses no provider connection or API credentials.

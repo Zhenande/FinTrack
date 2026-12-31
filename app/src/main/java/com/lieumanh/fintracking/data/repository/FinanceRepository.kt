@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import com.lieumanh.fintracking.data.review.AiBackup
 import com.lieumanh.fintracking.data.local.AppDatabase
 import com.lieumanh.fintracking.data.local.CategoryEntity
+import com.lieumanh.fintracking.data.local.CategorySetupEntity
+import com.lieumanh.fintracking.domain.model.CategorySetup
 import com.lieumanh.fintracking.domain.model.LedgerType
 import com.lieumanh.fintracking.data.mapper.toDomain
 import com.lieumanh.fintracking.data.local.TransactionEntity
@@ -14,6 +16,7 @@ import com.lieumanh.fintracking.domain.requireLedger
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -22,7 +25,8 @@ data class LedgerSnapshot(
     val categories: List<CategoryEntity>,
     val transactions: List<TransactionEntity>,
     val settings: AppSettings,
-    val ai: AiBackup? = null
+    val ai: AiBackup? = null,
+    val categorySetup: CategorySetup? = null
 )
 
 class FinanceRepository(
@@ -35,8 +39,16 @@ class FinanceRepository(
     val transactions: Flow<List<TransactionEntity>> = dao.transactions()
     val settings: Flow<AppSettings> = preferences.settings
 
-    suspend fun seedCategories() = database.withTransaction {
-        if (dao.categoryCount() != 0) return@withTransaction
+    val categorySetup = dao.categorySetup().map { it?.let(CategorySetup::valueOf) }
+
+    suspend fun initializeCategories(choice: CategorySetup) = database.withTransaction {
+        require(choice != CategorySetup.EXISTING)
+        if (dao.readCategorySetup() != null) return@withTransaction
+        if (choice == CategorySetup.SUGGESTED && dao.allCategories().isEmpty()) putStarterCategories()
+        dao.putCategorySetup(CategorySetupEntity(choice.name))
+    }
+
+    private suspend fun putStarterCategories() {
         val now = System.currentTimeMillis()
         val defaults = listOf(
             DefaultCategory("food", "Food and drinks", LedgerType.EXPENSE, "restaurant", 0xFFE79A47),
@@ -101,7 +113,25 @@ class FinanceRepository(
         if (category.parentId != null) {
             require(all.none { it.parentId == category.id }) { "A parent category cannot become a subcategory" }
         }
-        dao.putCategory(category.copy(updatedAt = System.currentTimeMillis()))
+        require(existing == null || existing.createdAt == category.createdAt) {
+            "Category identity cannot change"
+        }
+        val siblings = all.filter {
+            it.id != category.id && it.type == category.type && it.parentId == category.parentId
+        }
+        val order = if (existing != null && existing.sharesOrderWith(category)) {
+            existing.sortOrder
+        } else {
+            val lastOrder = siblings.lastOrNull()?.sortOrder ?: -1
+            if (lastOrder == Int.MAX_VALUE) {
+                dao.putCategories(siblings.mapIndexed { index, row -> row.copy(sortOrder = index) })
+                siblings.size
+            } else lastOrder + 1
+        }
+        dao.putCategory(category.copy(sortOrder = order, updatedAt = System.currentTimeMillis()))
+        if (dao.readCategorySetup() == null) {
+            dao.putCategorySetup(CategorySetupEntity(CategorySetup.EMPTY.name))
+        }
     }
 
     suspend fun saveTransaction(transaction: TransactionEntity) = database.withTransaction {
@@ -160,22 +190,63 @@ class FinanceRepository(
     }
 
     suspend fun moveCategory(category: CategoryEntity, direction: Int) = database.withTransaction {
-        val ordered = dao.allCategories()
-            .filter { it.type == category.type && it.parentId == category.parentId &&
-                it.isArchived == category.isArchived }
-            .sortedWith(compareBy<CategoryEntity> { it.sortOrder }.thenBy { it.createdAt })
-        val index = ordered.indexOfFirst { it.id == category.id }
-        val other = ordered.getOrNull(index + direction)
-        if (index >= 0 && other != null) {
-            val now = System.currentTimeMillis()
-            ordered.toMutableList().apply {
-                set(index, other)
-                set(index + direction, category)
-            }.forEachIndexed { order, row ->
-                dao.putCategory(row.copy(sortOrder = order, updatedAt = now))
-            }
+        val all = dao.allCategories()
+        val current = all.firstOrNull { it.id == category.id } ?: return@withTransaction
+        val siblings = all.filter { it.sharesOrderWith(current) && it.isArchived == current.isArchived }
+        val target = siblings.getOrNull(siblings.indexOf(current) + direction) ?: return@withTransaction
+        reorderCategoryGroup(all, current, target)
+    }
+
+    suspend fun reorderCategories(id: String, targetId: String) = database.withTransaction {
+        val all = dao.allCategories()
+        val source = all.firstOrNull { it.id == id } ?: return@withTransaction
+        val target = all.firstOrNull { it.id == targetId } ?: return@withTransaction
+        if (source.id != target.id && source.sharesOrderWith(target) &&
+            source.isArchived == target.isArchived) {
+            reorderCategoryGroup(all, source, target)
         }
     }
+
+    private suspend fun reorderCategoryGroup(
+        all: List<CategoryEntity>, source: CategoryEntity, target: CategoryEntity
+    ) {
+        val siblings = all.filter { it.sharesOrderWith(source) }
+        val movable = siblings.filter { it.isArchived == source.isArchived }.toMutableList()
+        val targetIndex = movable.indexOf(target)
+        movable.remove(source)
+        movable.add(targetIndex, source)
+        val reordered = movable.iterator()
+        dao.putCategories(siblings.mapIndexed { index, row ->
+            val replacement = if (row.isArchived == source.isArchived) reordered.next() else row
+            replacement.copy(sortOrder = index)
+        })
+    }
+
+    private fun CategoryEntity.sharesOrderWith(other: CategoryEntity): Boolean =
+        type == other.type && parentId == other.parentId
+
+    suspend fun deleteCategory(id: String, replacementId: String?, expectedTransactionCount: Int) =
+        database.withTransaction {
+            val categories = dao.allCategories()
+            val category = categories.firstOrNull { it.id == id } ?: return@withTransaction
+            requireLedger(categories.none { it.parentId == id }, LedgerValidationReason.CATEGORY_HAS_CHILDREN)
+            val count = dao.categoryTransactionCount(id)
+            requireLedger(count == expectedTransactionCount, LedgerValidationReason.CATEGORY_DELETE_CHANGED)
+            if (count > 0) {
+                val replacement = categories.firstOrNull { it.id == replacementId }
+                requireLedger(
+                    replacement != null && replacement.id != id && replacement.type == category.type &&
+                        !replacement.isArchived && categories.none { it.id == replacement.parentId && it.isArchived },
+                    LedgerValidationReason.CATEGORY_REPLACEMENT_REQUIRED
+                )
+                dao.reassignCategory(id, checkNotNull(replacement).id)
+            }
+            dao.deleteCategory(id)
+        }
+
+    suspend fun setQuickEnabled(enabled: Boolean) = preferences.setQuickEnabled(enabled)
+    suspend fun setQuickWallet(id: String, selected: Boolean) = preferences.setQuickWallet(id, selected)
+    suspend fun moveQuickWallet(id: String, targetId: String) = preferences.moveQuickWallet(id, targetId)
 
     suspend fun setTransactionGrouping(byCategory: Boolean) {
         preferences.setTransactionGrouping(byCategory)
@@ -192,7 +263,8 @@ class FinanceRepository(
         database.withTransaction {
             val ai = database.aiReviewDao()
             LedgerSnapshot(dao.allWallets(), dao.allCategories(), dao.allTransactions(),
-                preferences.settings.first(), AiBackup(ai.allExports(), ai.allReviews()))
+                preferences.settings.first(), AiBackup(ai.allExports(), ai.allReviews()),
+                dao.readCategorySetup()?.let(CategorySetup::valueOf))
         }
 
     suspend fun restore(snapshot: LedgerSnapshot) {
@@ -201,6 +273,7 @@ class FinanceRepository(
         try {
             database.withTransaction {
                 dao.clearTransactions()
+                dao.clearSubcategories()
                 dao.clearCategories()
                 dao.clearWallets()
                 dao.putWallets(snapshot.wallets)
@@ -208,18 +281,19 @@ class FinanceRepository(
                     compareBy<CategoryEntity> { it.parentId != null }.thenBy { it.sortOrder }
                 ))
                 dao.putTransactions(snapshot.transactions)
+                dao.putCategorySetup(CategorySetupEntity((snapshot.categorySetup ?: CategorySetup.EXISTING).name))
                 snapshot.ai?.let { backup ->
                     val ai = database.aiReviewDao()
                     ai.clearExports()
                     ai.insertExports(backup.exports)
                     ai.insertReviews(backup.reviews)
                 }
-                preferences.update(snapshot.settings, restoreGrouping = snapshot.ai != null)
+                preferences.update(snapshot.settings, restoreGrouping = snapshot.ai != null, restoreQuick = true)
             }
         } catch (error: Exception) {
             try {
                 withContext(NonCancellable) {
-                    preferences.update(previousSettings, restoreGrouping = snapshot.ai != null)
+                    preferences.update(previousSettings, restoreGrouping = snapshot.ai != null, restoreQuick = true)
                 }
             } catch (rollback: Exception) {
                 error.addSuppressed(rollback)

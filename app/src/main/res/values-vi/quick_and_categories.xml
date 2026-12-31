@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_setup_title">Chọn cách bắt đầu với danh mục</string>
+    <string name="category_setup_suggested">Tạo danh mục gợi ý</string>
+    <string name="category_setup_empty">Bắt đầu với danh sách trống</string>
+    <string name="category_drag_handle">Chạm và giữ để sắp xếp. Dùng menu thao tác để di chuyển lên hoặc xuống.</string>
+    <string name="category_delete_title">Xóa %1$s?</string>
+    <string name="category_delete_count">Số giao dịch bị ảnh hưởng: %1$d</string>
+    <string name="category_delete_unused">Danh mục này sẽ bị xóa vĩnh viễn.</string>
+    <string name="category_delete_children">Hãy chuyển các danh mục con sang danh mục cha khác trước khi xóa.</string>
+    <string name="category_delete_changed">Các giao dịch bị ảnh hưởng đã thay đổi. Hãy xem lại số lượng trước khi xóa.</string>
+    <string name="category_delete_replacement_required">Chọn một danh mục đang hoạt động cùng loại hoặc tạo danh mục thay thế.</string>
+    <string name="category_delete_replacement">Danh mục thay thế</string>
+    <string name="category_delete_reassign">Chuyển giao dịch và xóa</string>
+    <string name="category_delete_reassign_explanation">Các giao dịch này sẽ dùng danh mục thay thế trong lịch sử và báo cáo. Số tiền, ngày, ví và ghi chú được giữ nguyên.</string>
+    <string name="category_empty_transaction">Tạo danh mục để lưu loại giao dịch này.</string>
+    <string name="quick_title">Giao dịch nhanh</string>
+    <string name="quick_channel_description">Lối tắt thêm giao dịch vào các ví đã chọn, không phát âm thanh.</string>
+    <string name="quick_enable">Bật thông báo giao dịch nhanh</string>
+    <string name="quick_wallet_toggle">Hiển thị trong thông báo giao dịch nhanh</string>
+    <string name="quick_choose_wallet">Chọn ví</string>
+    <string name="quick_more_wallets">Thêm ví khác</string>
+    <string name="quick_wallets_title">Lối tắt ví</string>
+    <string name="quick_add_for_wallet">Thêm giao dịch cho %1$s</string>
+    <string name="quick_no_wallets">Không có ví phù hợp</string>
+    <string name="quick_no_wallets_description">Tạo hoặc khôi phục một ví để bật lối tắt của ví đó.</string>
+    <string name="quick_no_selected_wallets">Chọn ví đang hoạt động trong cài đặt Giao dịch nhanh.</string>
+    <string name="quick_move_up">Di chuyển %1$s lên</string>
+    <string name="quick_move_down">Di chuyển %1$s xuống</string>
+    <string name="quick_permission_available">Android đã cho phép thông báo.</string>
+    <string name="quick_permission_app_blocked">Cho phép thông báo FinTrack trong cài đặt Android để hiển thị lối tắt ví.</string>
+    <string name="quick_permission_channel_blocked">Kênh Giao dịch nhanh đang bị tắt trong cài đặt Android.</string>
+    <string name="quick_open_settings">Mở cài đặt thông báo Android</string>
+    <string name="quick_wallet_unavailable">Lối tắt ví này không còn khả dụng. Hãy chọn ví khác.</string>
+    <string name="quick_draft_title">Mở lối tắt ví?</string>
+    <string name="quick_draft_message">Mở lối tắt sẽ bỏ các thay đổi chưa lưu trong biểu mẫu giao dịch.</string>
+    <string name="quick_keep_draft">Tiếp tục chỉnh sửa</string>
+    <string name="quick_discard_draft">Bỏ thay đổi và mở</string>
+</resources>

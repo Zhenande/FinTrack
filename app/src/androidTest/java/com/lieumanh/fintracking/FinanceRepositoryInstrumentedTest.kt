@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.lieumanh.fintracking.data.local.AppDatabase
 import com.lieumanh.fintracking.data.local.CategoryEntity
 import com.lieumanh.fintracking.domain.model.LedgerType
+import com.lieumanh.fintracking.domain.model.CategorySetup
 import com.lieumanh.fintracking.data.local.TransactionEntity
 import com.lieumanh.fintracking.data.local.WalletEntity
 import com.lieumanh.fintracking.data.repository.AppPreferences
@@ -155,10 +156,10 @@ class FinanceRepositoryInstrumentedTest {
         try {
             val before = withDatabase { db ->
                 val repository = FinanceRepository(db, AppPreferences(context))
-                repository.seedCategories()
+                repository.initializeCategories(CategorySetup.SUGGESTED)
                 val defaults = db.financeDao().allCategories()
                 assertTrue(defaults.isNotEmpty())
-                repository.seedCategories()
+                repository.initializeCategories(CategorySetup.SUGGESTED)
                 assertEquals(defaults, db.financeDao().allCategories())
                 assertTrue(db.financeDao().allWallets().isEmpty())
 
@@ -176,7 +177,7 @@ class FinanceRepositoryInstrumentedTest {
 
             withDatabase { db ->
                 val repository = FinanceRepository(db, AppPreferences(context))
-                repository.seedCategories()
+                repository.initializeCategories(CategorySetup.SUGGESTED)
                 val reopened = repository.snapshot()
                 assertEquals(before, reopened)
                 assertEquals(setOf(bank.id, cash.id), reopened.wallets.map { it.id }.toSet())
@@ -198,7 +199,7 @@ class FinanceRepositoryInstrumentedTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val preferences = AppPreferences(context)
         val previous = preferences.settings.first()
-        val saved = AppSettings(
+        val saved = previous.copy(
             theme = "DARK",
             language = "VI",
             currencyStyle = "CODE",
@@ -211,12 +212,70 @@ class FinanceRepositoryInstrumentedTest {
             preferences.update(saved)
             preferences.setTransactionGrouping(saved.groupTransactionsByCategory)
             val repository = FinanceRepository(db, AppPreferences(context.applicationContext))
-            repeat(2) { repository.seedCategories() }
+            repeat(2) { repository.initializeCategories(CategorySetup.SUGGESTED) }
             assertEquals(saved, repository.settings.first())
         } finally {
             db.close()
             preferences.update(previous)
             preferences.setTransactionGrouping(previous.groupTransactionsByCategory)
+        }
+    }
+
+    @Test fun emptySetupRemainsEmptyAndSuggestedCategoriesAreDeletable() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        withMemoryDatabase { db ->
+            val repository = FinanceRepository(db, AppPreferences(context))
+            repository.initializeCategories(CategorySetup.EMPTY)
+            repository.initializeCategories(CategorySetup.SUGGESTED)
+            assertEquals(CategorySetup.EMPTY, repository.categorySetup.first())
+            assertTrue(db.financeDao().allCategories().isEmpty())
+        }
+        withMemoryDatabase { db ->
+            val repository = FinanceRepository(db, AppPreferences(context))
+            repository.initializeCategories(CategorySetup.SUGGESTED)
+            val starter = db.financeDao().allCategories().first()
+            repository.deleteCategory(starter.id, null, 0)
+            repository.initializeCategories(CategorySetup.SUGGESTED)
+            assertTrue(db.financeDao().allCategories().none { it.id == starter.id })
+            assertTrue(db.financeDao().allCategories().none { it.systemKey == starter.systemKey })
+            db.financeDao().allCategories().forEach { repository.deleteCategory(it.id, null, 0) }
+            repository.initializeCategories(CategorySetup.SUGGESTED)
+            assertTrue(db.financeDao().allCategories().isEmpty())
+        }
+    }
+
+    @Test fun reorderAndReassignmentPreserveLedgerAndOtherCategoryTypes() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        withMemoryDatabase { db ->
+            val repository = FinanceRepository(db, AppPreferences(context))
+            val first = category("first")
+            val second = category("second")
+            val income = category("income").copy(type = LedgerType.INCOME)
+            repository.saveCategory(first)
+            repository.saveCategory(second)
+            repository.saveCategory(income)
+            repository.reorderCategories(second.id, first.id)
+            val ordered = db.financeDao().allCategories()
+            assertEquals(listOf(second.id, first.id, income.id), ordered.map { it.id })
+            val bank = wallet("bank", 1000)
+            repository.saveWallet(bank)
+            repository.saveTransaction(transaction("expense", LedgerType.EXPENSE, 100, bank.id, null, first.id))
+            val before = db.financeDao().allTransactions().single()
+            repository.deleteCategory(first.id, second.id, 1)
+            val after = db.financeDao().allTransactions().single()
+            assertEquals(before.copy(categoryId = second.id), after)
+            assertEquals(FinanceMath.totals(listOf(before.toDomain())), FinanceMath.totals(listOf(after.toDomain())))
+            assertTrue(db.financeDao().allCategories().none { it.id == first.id })
+        }
+    }
+
+    private suspend fun withMemoryDatabase(block: suspend (AppDatabase) -> Unit) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            block(db)
+        } finally {
+            db.close()
         }
     }
 

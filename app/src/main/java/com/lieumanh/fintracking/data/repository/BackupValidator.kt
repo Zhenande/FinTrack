@@ -34,6 +34,8 @@ object BackupValidator {
         val parents = snapshot.categories.associate { it.id to it.parentId }
         FinanceMath.categoryTotals(transactions, LedgerType.INCOME, parents)
         FinanceMath.categoryTotals(transactions, LedgerType.EXPENSE, parents)
+        val shortcuts = snapshot.settings.quickWalletIds
+        require(shortcuts.all(String::isNotBlank) && shortcuts.size == shortcuts.toSet().size)
         require(snapshot.settings.theme in setOf("SYSTEM", "LIGHT", "DARK"))
         require(snapshot.settings.language in setOf("SYSTEM", "EN", "VI"))
         require(snapshot.settings.currencyStyle in setOf("SYMBOL", "CODE"))

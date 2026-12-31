@@ -5,6 +5,9 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lieumanh.fintracking.domain.model.Category
+import com.lieumanh.fintracking.domain.model.CategorySetup
+import com.lieumanh.fintracking.domain.LedgerValidationException
+import com.lieumanh.fintracking.domain.LedgerValidationReason
 import com.lieumanh.fintracking.domain.model.Transaction
 import com.lieumanh.fintracking.domain.model.Wallet
 import com.lieumanh.fintracking.data.repository.AppSettings
@@ -24,7 +27,8 @@ data class AppUiState(
     val categories: List<Category> = emptyList(),
     val transactions: List<Transaction> = emptyList(),
     val settings: AppSettings = AppSettings(),
-    val ready: Boolean = false
+    val ready: Boolean = false,
+    val categorySetup: CategorySetup? = null
 )
 
 class MainViewModel(
@@ -35,9 +39,9 @@ class MainViewModel(
 ) : ViewModel() {
 
     val uiState = combine(
-        ledger.wallets, ledger.categories, ledger.transactions, repository.settings
-    ) { wallets, categories, transactions, settings ->
-        AppUiState(wallets, categories, transactions, settings, true)
+        ledger.wallets, ledger.categories, ledger.transactions, repository.settings, ledger.categorySetup
+    ) { wallets, categories, transactions, settings, setup ->
+        AppUiState(wallets, categories, transactions, settings, true, setup)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppUiState())
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 1)
@@ -45,15 +49,30 @@ class MainViewModel(
 
     fun showMessage(message: String) { _messages.tryEmit(message) }
 
-    init {
-        execute { ledger.seedCategories() }
-    }
+    fun initializeCategories(choice: CategorySetup) = execute { ledger.initializeCategories(choice) }
+
+    fun reorderCategories(id: String, targetId: String) =
+        execute { ledger.reorderCategories(id, targetId) }
+
+    fun deleteCategory(
+        id: String, replacementId: String?, count: Int, done: () -> Unit, failed: () -> Unit
+    ) = execute(done, failed) { ledger.deleteCategory(id, replacementId, count) }
+
+    fun setQuickEnabled(enabled: Boolean) = execute { repository.setQuickEnabled(enabled) }
+    fun setQuickWallet(id: String, selected: Boolean) = execute { repository.setQuickWallet(id, selected) }
+    fun moveQuickWallet(id: String, targetId: String) = execute { repository.moveQuickWallet(id, targetId) }
 
     fun saveWallet(wallet: Wallet, done: () -> Unit = {}) =
         execute(done) { ledger.saveWallet(wallet) }
 
-    fun saveCategory(category: Category, done: () -> Unit = {}) =
-        execute(done) { ledger.saveCategory(category) }
+    fun saveWalletWithShortcut(wallet: Wallet, selected: Boolean, done: () -> Unit, failed: () -> Unit) =
+        execute(done, failed) {
+            ledger.saveWallet(wallet)
+            if (!wallet.isArchived) repository.setQuickWallet(wallet.id, selected)
+        }
+
+    fun saveCategory(category: Category, done: () -> Unit = {}, failed: () -> Unit = {}) =
+        execute(done, failed) { ledger.saveCategory(category) }
 
     fun saveTransaction(transaction: Transaction, done: () -> Unit = {}, failed: () -> Unit = {}) =
         execute(done, failed) { ledger.saveTransaction(transaction) }
@@ -88,6 +107,17 @@ class MainViewModel(
         val language = uiState.value.settings.language
         val vietnamese = language == "VI" || (language == "SYSTEM" &&
             application.resources.configuration.locales[0].language == "vi")
+        val resource = when ((error as? LedgerValidationException)?.reason) {
+            LedgerValidationReason.CATEGORY_HAS_CHILDREN -> R.string.category_delete_children
+            LedgerValidationReason.CATEGORY_DELETE_CHANGED -> R.string.category_delete_changed
+            LedgerValidationReason.CATEGORY_REPLACEMENT_REQUIRED -> R.string.category_delete_replacement_required
+            else -> null
+        }
+        if (resource != null) {
+            val configuration = android.content.res.Configuration(application.resources.configuration)
+            configuration.setLocale(if (vietnamese) java.util.Locale.forLanguageTag("vi") else java.util.Locale.ENGLISH)
+            return application.createConfigurationContext(configuration).getString(resource)
+        }
         if (!vietnamese) return error.message ?: "Operation failed"
         return when (error.message) {
             "Amount must be positive" -> "Số tiền phải lớn hơn 0"

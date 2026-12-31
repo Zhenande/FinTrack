@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lieumanh.fintracking.data.local.AppDatabase
 import com.lieumanh.fintracking.data.local.MIGRATION_1_2
+import com.lieumanh.fintracking.data.local.MIGRATION_2_3
 import com.lieumanh.fintracking.data.repository.AppPreferences
 import com.lieumanh.fintracking.data.repository.BackupCodec
 import com.lieumanh.fintracking.data.repository.FinanceRepository
@@ -35,10 +36,14 @@ class AiReviewPersistenceTest {
         val originalSettings = preferences.settings.first()
         suspend fun <T> withDatabase(block: suspend (AppDatabase) -> T): T {
             val database = Room.databaseBuilder(context, AppDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2).build()
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
             return try { block(database) } finally { database.close() }
         }
         try {
+            preferences.update(
+                originalSettings.copy(quickEnabled = true, quickWalletIds = listOf("bank")),
+                restoreQuick = true
+            )
             preferences.setTransactionGrouping(true)
             SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
                 schemaV1.forEach { old.execSQL(it) }
@@ -51,6 +56,7 @@ class AiReviewPersistenceTest {
             val manifest = ExportManifest(review.identity, null, ZoneOffset.UTC, 6,
                 "a".repeat(64), Instant.parse("2027-01-01T00:00:00Z"), BigInteger.ZERO, BigInteger.valueOf(100))
             val backup = withDatabase { migrated ->
+                assertEquals("EXISTING", migrated.financeDao().readCategorySetup())
                 assertEquals("Original", migrated.financeDao().allTransactions().single().note)
                 assertEquals("Dining", migrated.financeDao().allCategories().single().name)
                 assertEquals(500L, migrated.financeDao().allWallets().single().initialBalance)
@@ -93,10 +99,15 @@ class AiReviewPersistenceTest {
                 preferences.setTransactionGrouping(false)
                 ledger.restore(BackupCodec.decode(BackupCodec.encode(backup)))
                 assertEquals(backup, ledger.snapshot())
-                assertEquals(originalSettings.copy(groupTransactionsByCategory = true), preferences.settings.first())
+                assertEquals(
+                    originalSettings.copy(
+                        groupTransactionsByCategory = true, quickEnabled = true, quickWalletIds = listOf("bank")
+                    ),
+                    preferences.settings.first()
+                )
             }
         } finally {
-            preferences.update(originalSettings, restoreGrouping = true)
+            preferences.update(originalSettings, restoreGrouping = true, restoreQuick = true)
             context.deleteDatabase(name)
         }
     }

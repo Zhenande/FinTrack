@@ -2,6 +2,16 @@
 
 This file records changes made in this workspace. The application behavior described in `REQUIREMENTS.md` predates this log entry.
 
+## 2026-12-31 — Bottom navigation labels
+
+- Kept the Transactions label and other bottom navigation labels on one line by fitting the text to each tab's width.
+
+## 2026-12-31 — Quick transactions and customizable categories
+
+- Added a silent Quick Transaction notification with ordered wallet shortcuts, a wallet picker, contextual permission handling, and direct navigation to the existing Add Transaction form.
+- Added optional starter categories, persistent empty lists, drag and accessible menu ordering, safe deletion with reassignment, and category creation from a transaction draft.
+- Added the non-destructive Room 2 → 3 migration and backward-compatible backup fields for category setup and shortcut preferences.
+
 ## 2026-12-31 — Manual AI financial review
 
 - Added a Reports workflow for privacy-controlled AI workbooks, a versioned copyable prompt, and previewing and importing JSON responses in English or Vietnamese.

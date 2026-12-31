@@ -3,6 +3,7 @@ package com.lieumanh.fintracking.data.repository
 import com.lieumanh.fintracking.data.mapper.toDomain
 import com.lieumanh.fintracking.data.mapper.toEntity
 import com.lieumanh.fintracking.domain.model.Category
+import com.lieumanh.fintracking.domain.model.CategorySetup
 import com.lieumanh.fintracking.domain.model.Transaction
 import com.lieumanh.fintracking.domain.model.Wallet
 import com.lieumanh.fintracking.domain.repository.LedgerRepository
@@ -13,7 +14,13 @@ class RoomLedgerRepository(private val delegate: FinanceRepository) : LedgerRepo
     override val categories = delegate.categories.map { rows -> rows.map { it.toDomain() } }
     override val transactions = delegate.transactions.map { rows -> rows.map { it.toDomain() } }
 
-    override suspend fun seedCategories() = delegate.seedCategories()
+    override val categorySetup = delegate.categorySetup
+
+    override suspend fun initializeCategories(choice: CategorySetup) = delegate.initializeCategories(choice)
+    override suspend fun reorderCategories(id: String, targetId: String) =
+        delegate.reorderCategories(id, targetId)
+    override suspend fun deleteCategory(id: String, replacementId: String?, expectedTransactionCount: Int) =
+        delegate.deleteCategory(id, replacementId, expectedTransactionCount)
     override suspend fun saveWallet(wallet: Wallet) = delegate.saveWallet(wallet.toEntity())
     override suspend fun saveCategory(category: Category) = delegate.saveCategory(category.toEntity())
     override suspend fun saveTransaction(transaction: Transaction) =

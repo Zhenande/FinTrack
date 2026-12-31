@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_setup_title">Choose how to start your categories</string>
+    <string name="category_setup_suggested">Create suggested categories</string>
+    <string name="category_setup_empty">Start with an empty list</string>
+    <string name="category_drag_handle">Touch and hold to reorder. Use the actions menu to move up or down.</string>
+    <string name="category_delete_title">Delete %1$s?</string>
+    <string name="category_delete_count">Affected transactions: %1$d</string>
+    <string name="category_delete_unused">This category will be permanently removed.</string>
+    <string name="category_delete_children">Move this category’s subcategories to another parent before deleting it.</string>
+    <string name="category_delete_changed">The affected transactions changed. Review the updated count before deleting.</string>
+    <string name="category_delete_replacement_required">Choose an active category of the same type, or create a replacement.</string>
+    <string name="category_delete_replacement">Replacement category</string>
+    <string name="category_delete_reassign">Reassign and delete</string>
+    <string name="category_delete_reassign_explanation">These transactions will use the replacement category in history and reports. Amounts, dates, wallets, and notes will be kept.</string>
+    <string name="category_empty_transaction">Create a category to save this type of transaction.</string>
+    <string name="quick_title">Quick Transaction</string>
+    <string name="quick_channel_description">Silent shortcuts for adding transactions to selected wallets.</string>
+    <string name="quick_enable">Enable Quick Transaction notification</string>
+    <string name="quick_wallet_toggle">Show in quick transaction notification</string>
+    <string name="quick_choose_wallet">Choose a wallet</string>
+    <string name="quick_more_wallets">More wallets</string>
+    <string name="quick_wallets_title">Wallet shortcuts</string>
+    <string name="quick_add_for_wallet">Add transaction for %1$s</string>
+    <string name="quick_no_wallets">No eligible wallets</string>
+    <string name="quick_no_wallets_description">Create or restore a wallet to enable its shortcut.</string>
+    <string name="quick_no_selected_wallets">Select active wallets in Quick Transaction settings.</string>
+    <string name="quick_move_up">Move %1$s up</string>
+    <string name="quick_move_down">Move %1$s down</string>
+    <string name="quick_permission_available">Android notifications are allowed.</string>
+    <string name="quick_permission_app_blocked">Allow FinTrack notifications in Android settings to see wallet shortcuts.</string>
+    <string name="quick_permission_channel_blocked">The Quick Transaction channel is disabled in Android settings.</string>
+    <string name="quick_open_settings">Open Android notification settings</string>
+    <string name="quick_wallet_unavailable">This wallet shortcut is unavailable. Choose another wallet.</string>
+    <string name="quick_draft_title">Open the wallet shortcut?</string>
+    <string name="quick_draft_message">Opening the shortcut will discard the unsaved transaction form.</string>
+    <string name="quick_keep_draft">Keep editing</string>
+    <string name="quick_discard_draft">Discard and open</string>
+    <string name="quick_plus" translatable="false">+</string>
+</resources>

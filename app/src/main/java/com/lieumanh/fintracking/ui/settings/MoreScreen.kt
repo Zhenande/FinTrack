@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
@@ -46,7 +47,8 @@ fun MoreScreen(
     onArchivedWallets: () -> Unit,
     onArchivedCategories: () -> Unit,
     onBackup: () -> Unit,
-    onRestore: () -> Unit
+    onRestore: () -> Unit,
+    onQuickSettings: () -> Unit = {},
 ) {
     var aboutOpen by remember { mutableStateOf(false) }
     LazyColumn(
@@ -62,6 +64,7 @@ fun MoreScreen(
         item { MenuRow(Icons.Default.Category, tr(R.string.app_global_categories), onCategories) }
         item { MenuRow(Icons.Default.Archive, tr(R.string.app_archived_wallets), onArchivedWallets) }
         item { MenuRow(Icons.Default.Archive, tr(R.string.app_archived_categories), onArchivedCategories) }
+        item { MenuRow(Icons.Default.Notifications, tr(R.string.quick_title), onQuickSettings) }
         item {
             Text(tr(R.string.app_preferences), style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
