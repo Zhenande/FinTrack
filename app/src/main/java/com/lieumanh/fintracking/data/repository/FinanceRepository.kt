@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.util.Calendar
 import java.util.UUID
 
 data class LedgerSnapshot(
@@ -46,6 +47,56 @@ class FinanceRepository(
         if (dao.readCategorySetup() != null) return@withTransaction
         if (choice == CategorySetup.SUGGESTED && dao.allCategories().isEmpty()) putStarterCategories()
         dao.putCategorySetup(CategorySetupEntity(choice.name))
+    }
+
+    suspend fun seedSampleDataIfEmpty() = database.withTransaction {
+        val wallets = dao.allWallets()
+        val transactions = dao.allTransactions()
+        if (wallets.isNotEmpty() || transactions.isNotEmpty()) return@withTransaction
+
+        var categories = dao.allCategories()
+        if (categories.isEmpty()) {
+            putStarterCategories()
+            categories = dao.allCategories()
+        }
+        if (dao.readCategorySetup() == null) {
+            dao.putCategorySetup(CategorySetupEntity(CategorySetup.EXISTING.name))
+        }
+
+        val now = System.currentTimeMillis()
+        val sampleWallets = listOf(
+            WalletEntity("sample-cash", "Cash", "CASH", "wallet", 0xFFE79A47, 5_000_000L, null, true, 0, false, now, now),
+            WalletEntity("sample-bank", "Bank account", "BANK", "bank", 0xFF6299D5, 20_000_000L, null, true, 1, false, now, now),
+            WalletEntity("sample-ewallet", "E-wallet", "EWALLET", "phone", 0xFF65B987, 2_000_000L, null, true, 2, false, now, now),
+            WalletEntity("sample-credit", "Credit card", "CREDIT", "card", 0xFFDC7F9A, 0L, 15_000_000L, true, 3, false, now, now)
+        )
+        dao.putWallets(sampleWallets)
+
+        fun categoryKey(key: String, fallbackType: String): String? =
+            categories.firstOrNull { it.systemKey == key }?.id
+                ?: categories.firstOrNull { it.type == fallbackType }?.id
+
+        val salary = categoryKey("salary", LedgerType.INCOME)
+        val bonus = categoryKey("bonus", LedgerType.INCOME)
+        val food = categoryKey("food", LedgerType.EXPENSE)
+        val groceries = categoryKey("groceries", LedgerType.EXPENSE)
+        val transport = categoryKey("transport", LedgerType.EXPENSE)
+        val housing = categoryKey("housing", LedgerType.EXPENSE)
+        val utilities = categoryKey("utilities", LedgerType.EXPENSE)
+        val entertainment = categoryKey("entertainment", LedgerType.EXPENSE)
+
+        val sampleTransactions = buildSampleTransactions(
+            now = now,
+            salaryCategoryId = salary,
+            bonusCategoryId = bonus,
+            foodCategoryId = food,
+            groceriesCategoryId = groceries,
+            transportCategoryId = transport,
+            housingCategoryId = housing,
+            utilitiesCategoryId = utilities,
+            entertainmentCategoryId = entertainment
+        )
+        dao.putTransactions(sampleTransactions)
     }
 
     private suspend fun putStarterCategories() {
@@ -348,3 +399,58 @@ private data class DefaultCategory(
     val icon: String,
     val color: Long
 )
+
+private fun buildSampleTransactions(
+    now: Long,
+    salaryCategoryId: String?,
+    bonusCategoryId: String?,
+    foodCategoryId: String?,
+    groceriesCategoryId: String?,
+    transportCategoryId: String?,
+    housingCategoryId: String?,
+    utilitiesCategoryId: String?,
+    entertainmentCategoryId: String?
+): List<TransactionEntity> {
+    fun dateDaysAgo(days: Int): Long = Calendar.getInstance().apply {
+        timeInMillis = now
+        add(Calendar.DAY_OF_YEAR, -days)
+        set(Calendar.HOUR_OF_DAY, 12)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    fun income(id: String, amount: Long, categoryId: String?, days: Int, note: String) =
+        if (categoryId == null) null else TransactionEntity(
+            id, LedgerType.INCOME, amount, null, "sample-bank", categoryId, note,
+            dateDaysAgo(days), now, now
+        )
+
+    fun expense(id: String, amount: Long, source: String, categoryId: String?, days: Int, note: String) =
+        if (categoryId == null) null else TransactionEntity(
+            id, LedgerType.EXPENSE, amount, source, null, categoryId, note,
+            dateDaysAgo(days), now, now
+        )
+
+    fun transfer(id: String, amount: Long, source: String, destination: String, days: Int, note: String) =
+        TransactionEntity(
+            id, LedgerType.TRANSFER, amount, source, destination, null, note,
+            dateDaysAgo(days), now, now
+        )
+
+    return listOfNotNull(
+        income("sample-income-salary-1", 18_000_000L, salaryCategoryId, 28, "Monthly salary"),
+        income("sample-income-bonus", 3_000_000L, bonusCategoryId, 21, "Project bonus"),
+        expense("sample-expense-rent", 6_000_000L, "sample-bank", housingCategoryId, 26, "Apartment rent"),
+        expense("sample-expense-groceries-1", 850_000L, "sample-ewallet", groceriesCategoryId, 18, "Weekly groceries"),
+        expense("sample-expense-transport", 240_000L, "sample-cash", transportCategoryId, 16, "Fuel and bus"),
+        expense("sample-expense-food-1", 320_000L, "sample-ewallet", foodCategoryId, 12, "Lunch with friends"),
+        expense("sample-expense-utilities", 1_200_000L, "sample-bank", utilitiesCategoryId, 10, "Electricity and internet"),
+        transfer("sample-transfer-cash", 2_000_000L, "sample-bank", "sample-cash", 8, "Cash withdrawal"),
+        expense("sample-expense-entertainment", 450_000L, "sample-credit", entertainmentCategoryId, 6, "Movie and dinner"),
+        expense("sample-expense-food-2", 180_000L, "sample-ewallet", foodCategoryId, 4, "Coffee"),
+        transfer("sample-transfer-ewallet", 1_500_000L, "sample-bank", "sample-ewallet", 3, "Top up e-wallet"),
+        transfer("sample-transfer-card", 500_000L, "sample-bank", "sample-credit", 2, "Credit card repayment"),
+        expense("sample-expense-groceries-2", 620_000L, "sample-cash", groceriesCategoryId, 1, "Groceries")
+    )
+}

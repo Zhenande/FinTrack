@@ -2,6 +2,23 @@
 
 Updated: 2026-12-31
 
+## Stitch launcher icon
+
+- Adapted the Stitch wallet and rising-chart artwork into vector layers shared by the standard, round, and themed launcher icons. Removed the legacy bitmap assets because FinTracking supports Android 8.0 and later.
+- Debug assembly and debug lint passed. The debug APK updated the existing installation in place, and the full-color icon was checked on the API 37 Pixel emulator home screen. Themed rendering and other Android versions remain unverified.
+
+## Stitch transaction details
+
+- Transaction Details uses the Stitch summary card, type badge, split metadata rows, rounded action buttons, and on-screen Back navigation. The layout scrolls for large text and shows both wallets for transfers. Blank notes stay hidden, and Delete still requires confirmation.
+- The detail screen bundles Red Hat Display and Commissioner for offline rendering. The fonts use their original SIL Open Font License notices and come from [Google Fonts revision d50d12f](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl).
+- Debug assembly, Debug lint, and 53 JVM tests passed. The API 37 Pixel 7 Pro run passed 25 instrumented tests and skipped one notification test because notification permission was absent. On that emulator, the new Compose checks covered expense actions, delete confirmation and cancellation, and scrolling through a dark Vietnamese transfer at 1.6× font scale. Compared the light Compose preview with the rendered Stitch HTML and inspected the dark large-text preview. TalkBack and physical-device checks remain open.
+
+## Debug sample ledger
+
+- Debug launches seed an empty wallet-and-transaction ledger once while preserving existing categories and preferences. The seeder does not run in release builds and performs no delete or reset.
+- The regular emulator app now contains four sample wallets and thirteen income, expense, and transfer transactions. The existing seventeen starter categories remain unchanged.
+- Verification: `testInstrumentedUnitTest`, debug lint, debug assembly, instrumented APK assembly, and `FinanceRepositoryInstrumentedTest` passed. The regular emulator database showed 4 wallets, 17 categories, and 13 transactions after relaunch.
+
 ## Bottom navigation labels
 
 - Bottom navigation labels fit to one line within each tab. A label uses an ellipsis if it still exceeds the available width at the minimum text size.

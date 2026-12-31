@@ -7,18 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.text.font.FontWeight
 import com.lieumanh.fintracking.ui.components.EmptyMessage
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -51,10 +45,7 @@ import com.lieumanh.fintracking.ui.components.vndCurrencyLabel
 import com.lieumanh.fintracking.ui.components.ChoiceField
 import com.lieumanh.fintracking.ui.components.WalletSelector
 import com.lieumanh.fintracking.ui.components.DatePickerButton
-import com.lieumanh.fintracking.ui.components.FinanceIcon
-import com.lieumanh.fintracking.ui.components.MoneyText
 import com.lieumanh.fintracking.ui.formatting.categoryName
-import com.lieumanh.fintracking.ui.components.money
 import com.lieumanh.fintracking.ui.theme.tr
 import java.time.Instant
 import java.time.LocalDateTime
@@ -239,55 +230,5 @@ fun TransactionForm(
             timeOpen = false
         }) { Text(tr(R.string.app_ok)) } },
         dismissButton = { TextButton(onClick = { timeOpen = false }) { Text(tr(R.string.app_cancel)) } }
-    )
-}
-
-@Composable
-fun TransactionDetails(
-    transaction: Transaction,
-    wallets: List<Wallet>,
-    categories: List<Category>,
-    style: String,
-    onEdit: () -> Unit,
-    onDuplicate: () -> Unit,
-    onDelete: () -> Unit
-) {
-    var confirmDelete by remember { mutableStateOf(false) }
-    val category = categories.firstOrNull { it.id == transaction.categoryId }
-    val source = wallets.firstOrNull { it.id == transaction.sourceWalletId }
-    val destination = wallets.firstOrNull { it.id == transaction.destinationWalletId }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr(R.string.app_transaction_details),
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        FinanceIcon(category?.icon ?: "transfer", category?.color ?: 0xFF5E82A3)
-        Text(if (transaction.type == LedgerType.TRANSFER) tr(R.string.app_transfer)
-            else categoryName(category), style = MaterialTheme.typography.titleLarge)
-        MoneyText(transaction.amount, style, transaction.type)
-        Text(Instant.ofEpochMilli(transaction.transactionDate).atZone(ZoneId.systemDefault())
-            .format(DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm")))
-        if (source != null) Text(tr(R.string.app_from) + ": " + source.name)
-        if (destination != null) Text(tr(R.string.app_to) + ": " + destination.name)
-        if (transaction.note.isNotBlank()) Text(transaction.note)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = null)
-                Text(tr(R.string.app_edit))
-            }
-            if (transaction.type != LedgerType.TRANSFER) OutlinedButton(onClick = onDuplicate) {
-                Icon(Icons.Default.ContentCopy, contentDescription = null)
-                Text(tr(R.string.app_duplicate))
-            }
-            OutlinedButton(onClick = { confirmDelete = true }) {
-                Icon(Icons.Default.Delete, contentDescription = null)
-                Text(tr(R.string.app_delete))
-            }
-        }
-    }
-    if (confirmDelete) AlertDialog(
-        onDismissRequest = { confirmDelete = false },
-        title = { Text(tr(R.string.app_delete_transaction)) },
-        text = { Text(tr(R.string.app_balances_and_reports_will_update)) },
-        confirmButton = { Button(onClick = { confirmDelete = false; onDelete() }) { Text(tr(R.string.app_delete)) } },
-        dismissButton = { OutlinedButton(onClick = { confirmDelete = false }) { Text(tr(R.string.app_cancel)) } }
     )
 }

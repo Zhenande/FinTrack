@@ -33,6 +33,24 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class FinanceRepositoryInstrumentedTest {
+    @Test fun debugStyleSampleSeedPopulatesEmptyLedgerOnce() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        withMemoryDatabase { db ->
+            val repository = FinanceRepository(db, AppPreferences(context))
+            repository.initializeCategories(CategorySetup.SUGGESTED)
+
+            repository.seedSampleDataIfEmpty()
+            val first = db.financeDao()
+            assertEquals(4, first.allWallets().size)
+            assertEquals(13, first.allTransactions().size)
+            assertEquals(CategorySetup.SUGGESTED, repository.categorySetup.first())
+
+            repository.seedSampleDataIfEmpty()
+            assertEquals(4, first.allWallets().size)
+            assertEquals(13, first.allTransactions().size)
+        }
+    }
+
     @Test fun reportSnapshotUsesLocalRangeAndWalletScopeWithoutWriting() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()

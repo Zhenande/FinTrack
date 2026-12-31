@@ -33,7 +33,10 @@ android {
     // Connected test cleanup can uninstall the target app and delete its data.
     testBuildType = "instrumented"
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

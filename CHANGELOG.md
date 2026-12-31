@@ -2,6 +2,21 @@
 
 This file records changes made in this workspace. The application behavior described in `REQUIREMENTS.md` predates this log entry.
 
+## 2026-12-31 — Stitch launcher icon
+
+- Applied the Stitch wallet and rising-chart artwork to the standard, round, and themed Android launcher icons.
+
+## 2026-12-31 — Stitch transaction details
+
+- Restyled Transaction Details with the Stitch summary card, icon-led metadata, and rounded Edit, Duplicate, and Delete actions.
+- Added an on-screen Back button and a scrollable layout for larger text.
+
+## 2026-12-31 — Debug sample ledger
+
+- Added a debug-only empty-ledger seeder that preserves existing wallets, transactions, categories, and preferences without clearing or overwriting data.
+- Seeded the emulator app with four wallets and thirteen current and historical transactions across income, expense, and transfer flows.
+- Added Room instrumented coverage for one-time seeding and repeat-run idempotency.
+
 ## 2026-12-31 — Bottom navigation labels
 
 - Kept the Transactions label and other bottom navigation labels on one line by fitting the text to each tab's width.

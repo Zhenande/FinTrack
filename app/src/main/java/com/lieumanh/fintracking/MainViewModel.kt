@@ -14,6 +14,7 @@ import com.lieumanh.fintracking.data.repository.AppSettings
 import com.lieumanh.fintracking.data.repository.BackupDocumentStore
 import com.lieumanh.fintracking.data.repository.FinanceRepository
 import com.lieumanh.fintracking.domain.repository.LedgerRepository
+import com.lieumanh.fintracking.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -37,6 +38,14 @@ class MainViewModel(
     private val backupDocuments: BackupDocumentStore,
     private val application: Application
 ) : ViewModel() {
+
+    init {
+        if (BuildConfig.DEBUG) {
+            viewModelScope.launch {
+                repository.seedSampleDataIfEmpty()
+            }
+        }
+    }
 
     val uiState = combine(
         ledger.wallets, ledger.categories, ledger.transactions, repository.settings, ledger.categorySetup

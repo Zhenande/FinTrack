@@ -16,11 +16,14 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
@@ -42,6 +45,7 @@ import com.lieumanh.fintracking.ui.components.WalletSelector
 import com.lieumanh.fintracking.ui.reports.ReportsContent
 import com.lieumanh.fintracking.ui.reports.ReportsUiState
 import com.lieumanh.fintracking.ui.theme.FinTheme
+import com.lieumanh.fintracking.ui.transactions.TransactionDetails
 import com.lieumanh.fintracking.ui.transactions.TransactionsContent
 import com.lieumanh.fintracking.ui.transactions.TransactionsUiState
 import java.time.LocalDate
@@ -164,12 +168,71 @@ class TransactionReportUiTest {
         compose.onNodeWithContentDescription("Tìm kiếm").assertIsDisplayed()
     }
 
-    private fun show(fontScale: Float = 1f, language: String = "EN", body: @Composable () -> Unit) {
+    @Test fun expenseDetailsExposeActionsAndConfirmDeletion() {
+        val actions = mutableListOf<String>()
+        show {
+            TransactionDetails(
+                transaction = row,
+                wallets = listOf(wallet),
+                categories = listOf(food),
+                currencyStyle = "SYMBOL",
+                onEdit = { actions += "edit" },
+                onDuplicate = { actions += "duplicate" },
+                onDelete = { actions += "delete" },
+                onBack = { actions += "back" },
+            )
+        }
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Payment account").assertIsDisplayed()
+        compose.onNodeWithText("Edit").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Duplicate").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Delete").performScrollTo().performClick()
+        compose.onNodeWithText("Delete transaction?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.runOnIdle { assertEquals(listOf("back", "edit", "duplicate"), actions) }
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
+        compose.runOnIdle { assertEquals(listOf("back", "edit", "duplicate", "delete"), actions) }
+    }
+
+    @Test fun transferDetailsWithLargeVietnameseTextKeepBothWalletsAndActionsReachable() {
+        val destination = wallet.copy(id = "cash", name = "Tiền mặt")
+        val transfer = row.copy(
+            type = LedgerType.TRANSFER,
+            destinationWalletId = destination.id,
+            categoryId = null,
+            note = List(18) { "Ghi chú dài cho giao dịch chuyển tiền." }.joinToString(" "),
+        )
+        show(fontScale = 1.6f, language = "VI", theme = "DARK") {
+            TransactionDetails(
+                transaction = transfer,
+                wallets = listOf(wallet, destination),
+                categories = emptyList(),
+                currencyStyle = "CODE",
+                onEdit = {},
+                onDuplicate = {},
+                onDelete = {},
+                onBack = {},
+            )
+        }
+        compose.onNodeWithText("Từ ví").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Đến ví").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Tiền mặt").assertIsDisplayed()
+        compose.onNodeWithText("Xóa").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Nhân bản").assertDoesNotExist()
+    }
+
+    private fun show(
+        fontScale: Float = 1f,
+        language: String = "EN",
+        theme: String = "SYSTEM",
+        body: @Composable () -> Unit,
+    ) {
         compose.runOnUiThread {
             compose.activity.setContent {
                 val density = LocalDensity.current.density
                 CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
-                    FinTheme(AppSettings(language = language), content = body)
+                    FinTheme(AppSettings(language = language, theme = theme), content = body)
                 }
             }
         }

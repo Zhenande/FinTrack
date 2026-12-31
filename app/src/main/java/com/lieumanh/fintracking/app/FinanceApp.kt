@@ -398,8 +398,9 @@ internal fun FinanceApp(
                 if (row != null) TransactionDetails(
                     row, state.wallets, state.categories, state.settings.currencyStyle,
                     { nav.navigate("form/${row.id}") },
-                    { nav.navigate("duplicate/${row.id}") },
-                    { model.deleteTransaction(row) { nav.popBackStack() } }
+                    onDuplicate = { nav.navigate("duplicate/${row.id}") },
+                    onDelete = { model.deleteTransaction(row) { nav.popBackStack() } },
+                    onBack = { nav.popBackStack() },
                 )
             }
         }

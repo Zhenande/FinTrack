@@ -93,6 +93,9 @@
     <string name="app_check_the_amount_wallet_and_category" formatted="false">Kiểm tra số tiền, ví và danh mục.</string>
     <string name="app_select_time" formatted="false">Chọn giờ</string>
     <string name="app_transaction_details" formatted="false">Chi tiết giao dịch</string>
+    <string name="transaction_detail_date_time">Ngày và giờ</string>
+    <string name="transaction_detail_payment_account">Tài khoản thanh toán</string>
+    <string name="transaction_detail_note">Ghi chú</string>
     <string name="app_duplicate" formatted="false">Nhân bản</string>
     <string name="app_delete" formatted="false">Xóa</string>
     <string name="app_delete_transaction" formatted="false">Xóa giao dịch?</string>
