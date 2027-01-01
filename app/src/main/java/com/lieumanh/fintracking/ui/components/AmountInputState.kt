@@ -1,5 +1,6 @@
 package com.lieumanh.fintracking.ui.components
 
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -16,6 +17,8 @@ import com.lieumanh.fintracking.domain.ArithmeticExpressionEvaluator
 import com.lieumanh.fintracking.domain.CalculationResult
 import java.math.BigDecimal
 
+private val leadingOperandZeros = Regex("(?<![0-9.])0+(?=[0-9])")
+
 internal class AmountInputState(
     val textField: TextFieldState,
     private val evaluator: ArithmeticExpressionEvaluator,
@@ -30,28 +33,40 @@ internal class AmountInputState(
     val fractionDigits: Int get() = evaluator.fractionDigits
     val error: Int? get() = failure?.takeIf { it.first == textField.text.toString() }?.second
 
-    fun acceptsDraft(value: CharSequence): Boolean = evaluator.acceptsDraft(value)
+    fun previewWholeAmount(): Long? =
+        (evaluator.evaluate(textField.text.toString()) as? CalculationResult.Value)?.amount?.longValueExact()
 
-    fun insert(value: String) = textField.edit {
-        val start = selection.min
-        val end = selection.max
-        if (acceptsDraft(asCharSequence().toString().replaceRange(start, end, value))) {
-            replace(start, end, value)
-            selection = TextRange(start + value.length)
-            failure = null
+    fun validateEdit(buffer: TextFieldBuffer): Boolean = with(buffer) {
+        val prefixes = leadingOperandZeros.findAll(asCharSequence().toString()).toList()
+        for (prefix in prefixes.asReversed()) {
+            replace(prefix.range.first, prefix.range.last + 1, "")
         }
+
+        if (positiveOnly && fractionDigits == 0) {
+            val draft = asCharSequence().toString()
+            if (draft == "0" || draft == "-0") replace(length - 1, length, "")
+        }
+
+        val valid = evaluator.acceptsDraft(asCharSequence())
+        if (!valid) revertAllChanges()
+        valid
+    }
+
+    fun insert(value: String) {
+        val selection = textField.selection
+        replaceDraft(selection.min, selection.max, value)
     }
 
     fun backspace() {
         val selection = textField.selection
         val start = if (selection.collapsed) (selection.min - 1).coerceAtLeast(0) else selection.min
-        textField.edit {
-            if (acceptsDraft(asCharSequence().toString().removeRange(start, selection.max))) {
-                replace(start, selection.max, "")
-                this.selection = TextRange(start)
-                failure = null
-            }
-        }
+        replaceDraft(start, selection.max, "")
+    }
+
+    private fun replaceDraft(start: Int, end: Int, value: String) = textField.edit {
+        replace(start, end, value)
+        selection = TextRange(start + value.length)
+        if (validateEdit(this)) failure = null
     }
 
     fun clear() {

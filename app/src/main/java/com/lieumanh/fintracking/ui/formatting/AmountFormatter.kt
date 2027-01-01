@@ -5,6 +5,13 @@ import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.util.Locale
 
+internal fun String.normalizeWholeNumberInput(allowZero: Boolean): String {
+    val digits = removePrefix("+")
+    if (digits.isEmpty() || digits.any { !it.isDigit() }) return this
+    return digits.trimStart { it.digitToIntOrNull() == 0 }
+        .ifEmpty { if (allowZero) "0" else "" }
+}
+
 internal class AmountFormatter(locale: Locale) {
     private val symbols = DecimalFormatSymbols.getInstance(locale)
     private val groupingSize = (NumberFormat.getIntegerInstance(locale) as? DecimalFormat)

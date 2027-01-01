@@ -19,6 +19,7 @@ interface LedgerRepository {
     suspend fun saveWallet(wallet: Wallet)
     suspend fun saveCategory(category: Category)
     suspend fun saveTransaction(transaction: Transaction)
+    suspend fun saveTransactionRemovingAllocations(transaction: Transaction) = saveTransaction(transaction)
     suspend fun deleteTransaction(transaction: Transaction)
     suspend fun moveWallet(wallet: Wallet, direction: Int)
     suspend fun moveCategory(category: Category, direction: Int)

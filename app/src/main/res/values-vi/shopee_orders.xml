@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shopee_combine">Gộp đơn hàng</string>
+    <string name="shopee_combine_hint">Phân bổ khoản thanh toán theo danh mục con của từng món</string>
+    <string name="shopee_supports_combined_orders">Hỗ trợ gộp đơn hàng</string>
+    <string name="shopee_total">Tổng thanh toán</string>
+    <string name="shopee_allocated">Đã phân bổ</string>
+    <string name="shopee_remaining">Còn lại</string>
+    <string name="shopee_summary">Tóm tắt phân bổ</string>
+    <string name="shopee_pending">Chờ phân bổ</string>
+    <string name="shopee_partial">Đã phân bổ một phần</string>
+    <string name="shopee_complete">Đã phân bổ đủ</string>
+    <string name="shopee_invalid">Số tiền phân bổ vượt tổng thanh toán</string>
+    <string name="shopee_orders">Đơn Shopee (%1$d)</string>
+    <string name="shopee_add_item">Thêm món hàng</string>
+    <string name="shopee_edit_item">Sửa món hàng</string>
+    <string name="shopee_edit_order">Sửa khoản mua Shopee</string>
+    <string name="shopee_item_amount">Số tiền món hàng</string>
+    <string name="shopee_item_name">Tên món hàng</string>
+    <string name="shopee_subcategory">Danh mục con</string>
+    <string name="shopee_reference">Mã đơn Shopee (không bắt buộc)</string>
+    <string name="shopee_use_remaining">Dùng số tiền còn lại</string>
+    <string name="shopee_empty">Chưa có món hàng</string>
+    <string name="shopee_save_later">Lưu và phân bổ sau</string>
+    <string name="shopee_save_changes">Lưu thay đổi</string>
+    <string name="shopee_voucher">Điều chỉnh thủ công số tiền từng món nếu khoản thanh toán dùng mã giảm giá chung.</string>
+    <string name="shopee_remove_title">Xóa phân bổ đơn hàng?</string>
+    <string name="shopee_remove_message">Các món hàng sẽ bị xóa khi bạn lưu. Số tiền thanh toán sẽ được giữ nguyên.</string>
+    <string name="shopee_remove_item">Xóa món hàng</string>
+    <string name="shopee_details_required">Nhập tên món hàng và chọn danh mục con.</string>
+    <string name="shopee_no_subcategories">Tạo danh mục con cho danh mục này trong mục Danh mục để phân bổ món hàng.</string>
+    <string name="shopee_enable_category">Dùng để gộp đơn Shopee</string>
+    <string name="shopee_archived_reference">Lưu trữ danh mục này để giữ các đơn Shopee liên quan.</string>
+    <string name="shopee_combined_order">Đơn hàng gộp</string>
+    <string name="shopee_pending_badge">Chờ phân bổ</string>
+    <string name="shopee_no_orders_allocated">Chưa phân bổ món nào</string>
+    <plurals name="shopee_order_badge_count">
+        <item quantity="other">%d món</item>
+    </plurals>
+    <string name="shopee_expand">Mở danh sách món hàng</string>
+    <string name="shopee_collapse">Thu gọn danh sách món hàng</string>
+    <string name="shopee_queue">Chờ phân bổ (%1$d)</string>
+    <string name="shopee_unallocated">Chưa phân bổ</string>
+    <string name="shopee_payments">Lượt thanh toán</string>
+    <string name="shopee_child_count">Món hàng</string>
+    <string name="shopee_orders_count">%1$d món hàng</string>
+    <string name="shopee_scope">Ví và kỳ hiện tại</string>
+    <string name="shopee_browse_items">Xem món hàng</string>
+    <string name="shopee_add_subcategory">Thêm danh mục con</string>
+</resources>

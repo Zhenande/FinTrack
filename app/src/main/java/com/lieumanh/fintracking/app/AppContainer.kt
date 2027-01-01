@@ -1,6 +1,9 @@
 package com.lieumanh.fintracking.app
 
 import android.app.Application
+import com.lieumanh.fintracking.BuildConfig
+import com.lieumanh.fintracking.data.repository.RoomInsightsRepository
+import com.lieumanh.fintracking.ui.insights.InsightsViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
@@ -44,6 +47,15 @@ class AppContainer(private val application: Application) {
             @Suppress("DEPRECATION")
             val version = application.packageManager.getPackageInfo(application.packageName, 0).versionName.orEmpty()
             AiReviewViewModel(AiReviewRepository(database), source, documents, application.contentResolver, version)
+        }
+    }
+
+    internal val insightsViewModelFactory = viewModelFactory {
+        initializer {
+            val documents = ReportDocumentStore(
+                RoomReportSnapshotSource(database), application.contentResolver, application.cacheDir
+            )
+            InsightsViewModel(RoomInsightsRepository(database), documents, BuildConfig.VERSION_NAME, createSavedStateHandle())
         }
     }
 

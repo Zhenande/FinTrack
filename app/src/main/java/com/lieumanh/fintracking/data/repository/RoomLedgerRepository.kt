@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
 class RoomLedgerRepository(private val delegate: FinanceRepository) : LedgerRepository {
     override val wallets = delegate.wallets.map { rows -> rows.map { it.toDomain() } }
     override val categories = delegate.categories.map { rows -> rows.map { it.toDomain() } }
-    override val transactions = delegate.transactions.map { rows -> rows.map { it.toDomain() } }
+    override val transactions = delegate.ledgerTransactions
 
     override val categorySetup = delegate.categorySetup
 
@@ -24,7 +24,9 @@ class RoomLedgerRepository(private val delegate: FinanceRepository) : LedgerRepo
     override suspend fun saveWallet(wallet: Wallet) = delegate.saveWallet(wallet.toEntity())
     override suspend fun saveCategory(category: Category) = delegate.saveCategory(category.toEntity())
     override suspend fun saveTransaction(transaction: Transaction) =
-        delegate.saveTransaction(transaction.toEntity())
+        delegate.saveTransaction(transaction.toEntity(), transaction.combinedOrder)
+    override suspend fun saveTransactionRemovingAllocations(transaction: Transaction) =
+        delegate.saveTransaction(transaction.toEntity(), transaction.combinedOrder, confirmAllocationRemoval = true)
     override suspend fun deleteTransaction(transaction: Transaction) =
         delegate.deleteTransaction(transaction.toEntity())
     override suspend fun moveWallet(wallet: Wallet, direction: Int) =

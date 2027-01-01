@@ -56,6 +56,9 @@
     <string name="app_bars_by_day_or_month" formatted="false">Bars by day or month</string>
     <string name="app_global_categories" formatted="false">Global categories</string>
     <string name="app_archived_wallets" formatted="false">Archived wallets</string>
+    <string name="wallet_total_balance">Total balance</string>
+    <string name="wallet_open_transactions">View transactions</string>
+    <string name="wallet_named_action">%1$s, %2$s</string>
     <string name="app_preferences" formatted="false">Preferences</string>
     <string name="app_theme" formatted="false">Theme</string>
     <string name="app_light" formatted="false">Light</string>
@@ -67,8 +70,14 @@
     <string name="app_backup_data" formatted="false">Backup data</string>
     <string name="app_restore_data" formatted="false">Restore data</string>
     <string name="app_about_fintracking" formatted="false">About FinTracking</string>
-    <string name="app_offline_personal_finance_version_1_0" formatted="false">Offline personal finance • version 1.0</string>
-    <string name="app_version_1_0_your_wallets_categories_and_transactions_sta" formatted="false">Version 1.0. Your wallets, categories and transactions stay on this device unless you export a local backup.</string>
+    <string name="more_manage">Manage</string>
+    <string name="more_language_english" translatable="false">English</string>
+    <string name="more_language_vietnamese" translatable="false">Tiếng Việt</string>
+    <string name="more_currency_symbol" translatable="false">VND (₫)</string>
+    <string name="more_currency_code" translatable="false">VND</string>
+    <string name="more_version_badge" translatable="false">v%1$s</string>
+    <string name="more_version_label">Version %1$s</string>
+    <string name="more_about_local_data">Your wallets, categories and transactions stay on this device unless you export a local backup.</string>
     <string name="app_close" formatted="false">Close</string>
     <string name="app_current_balance" formatted="false">Current balance</string>
     <string name="app_search_note_category_or_wallet" formatted="false">Search note, category or wallet</string>
@@ -176,4 +185,7 @@
         <item quantity="one">%d transaction</item>
         <item quantity="other">%d transactions</item>
     </plurals>
+    <string name="app_date">Date</string>
+    <string name="app_today">Today</string>
+    <string name="app_select_category">Select category</string>
 </resources>

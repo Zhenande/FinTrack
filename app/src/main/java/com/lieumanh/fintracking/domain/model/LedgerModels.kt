@@ -1,5 +1,7 @@
 package com.lieumanh.fintracking.domain.model
 
+import com.lieumanh.fintracking.domain.insights.ExpenseSnapshot
+
 object LedgerType {
     const val INCOME = "INCOME"
     const val EXPENSE = "EXPENSE"
@@ -45,5 +47,7 @@ data class Transaction(
     val note: String,
     val transactionDate: Long,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val expense: ExpenseSnapshot? = null,
+    val combinedOrder: CombinedOrder? = null
 )

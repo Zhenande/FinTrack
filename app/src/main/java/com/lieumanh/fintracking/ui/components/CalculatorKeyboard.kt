@@ -1,6 +1,7 @@
 package com.lieumanh.fintracking.ui.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,21 +9,32 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,6 +50,11 @@ internal fun CalculatorForm(
     focusedAmount: AmountInputState?,
     formatter: AmountFormatter,
     modifier: Modifier = Modifier,
+    onSubmit: (() -> Unit)? = null,
+    submitEnabled: Boolean = true,
+    submitLabel: String? = null,
+    contentModifier: Modifier = Modifier,
+    onKeypadDone: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
@@ -50,25 +67,45 @@ internal fun CalculatorForm(
 
     BoxWithConstraints(modifier.fillMaxSize().imePadding()) {
         val columns = when {
+            onSubmit != null && maxHeight < 500.dp && maxWidth >= 480.dp -> 8
+            onSubmit != null -> 4
             maxHeight < 420.dp && maxWidth >= 392.dp -> 7
             maxHeight < 500.dp && maxWidth >= 290.dp -> 5
             else -> 4
         }
-        Column(Modifier.fillMaxSize()) {
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                content = content,
-            )
+        val pageMargin = if (onSubmit == null) 16.dp else 20.dp
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.weight(1f).fillMaxWidth().then(contentModifier), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier.fillMaxHeight()
+                        .then(if (onSubmit == null) Modifier else Modifier.widthIn(max = 560.dp))
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = pageMargin, vertical = if (onSubmit == null) 16.dp else 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (onSubmit == null) 12.dp else 16.dp),
+                    content = content,
+                )
+            }
             if (activeAmount != null) {
                 CalculatorKeyboard(
+                    modifier = if (onSubmit == null) Modifier else Modifier.widthIn(max = 560.dp),
                     columns = columns,
                     decimalSeparator = formatter.decimalSeparator.takeIf { activeAmount.fractionDigits > 0 },
                     onInsert = activeAmount::insert,
                     onBackspace = activeAmount::backspace,
                     onClear = activeAmount::clear,
                     onEquals = activeAmount::evaluate,
-                    onDone = { if (activeAmount.confirm() != null) dismissKeyboard() },
+                    onDone = onKeypadDone ?: { if (activeAmount.confirm() != null) dismissKeyboard() },
+                    showDockDone = onKeypadDone != null,
+                    onSubmit = onSubmit,
+                    submitEnabled = submitEnabled,
+                    submitLabel = submitLabel,
+                )
+            } else if (onSubmit != null) {
+                CalculatorSubmitButton(
+                    onSubmit, submitEnabled,
+                    Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                    submitLabel,
                 )
             }
         }
@@ -86,6 +123,11 @@ private fun CalculatorKeyboard(
     onClear: () -> Unit,
     onEquals: () -> Unit,
     onDone: () -> Unit,
+    showDockDone: Boolean,
+    modifier: Modifier = Modifier,
+    onSubmit: (() -> Unit)? = null,
+    submitEnabled: Boolean = true,
+    submitLabel: String? = null,
 ) {
     val backspace = CalculatorKey("⌫", description = tr(R.string.app_amount_backspace))
     val equals = CalculatorKey("=", description = tr(R.string.app_amount_equals))
@@ -108,18 +150,33 @@ private fun CalculatorKeyboard(
         add(backspace)
         add(CalculatorKey("+", description = tr(R.string.app_amount_add)))
         if (decimalSeparator != null) add(CalculatorKey(decimalSeparator.toString(), ".", tr(R.string.app_amount_decimal)))
-        add(equals)
-        add(done)
+        if (onSubmit == null) {
+            add(equals)
+            add(done)
+        }
     }
     val clearLabel = tr(R.string.app_amount_clear)
+    val colors = MaterialTheme.colorScheme
+    val isSubmitDock = onSubmit != null
+    val keyGap = if (isSubmitDock) 8.dp else 4.dp
 
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 3.dp) {
+    Surface(
+        modifier = modifier,
+        shape = if (isSubmitDock) RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+            else RectangleShape,
+        color = if (isSubmitDock) colors.surface else colors.surfaceContainer,
+        border = if (isSubmitDock) BorderStroke(1.dp, colors.outline) else null,
+        tonalElevation = if (isSubmitDock) 0.dp else 3.dp,
+    ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            Modifier.fillMaxWidth().padding(
+                horizontal = if (isSubmitDock) 20.dp else 8.dp,
+                vertical = if (isSubmitDock) 8.dp else 6.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(keyGap),
         ) {
             keys.chunked(columns).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(keyGap)) {
                     row.forEach { key ->
                         val action = when (key) {
                             backspace -> onBackspace
@@ -127,37 +184,108 @@ private fun CalculatorKeyboard(
                             done -> onDone
                             else -> { { onInsert(key.input) } }
                         }
-                        Surface(
+                        val operator = isSubmitDock && key.input in listOf("/", "*", "-", "+")
+                        CalculatorKeyButton(
+                            key = key,
+                            onClick = action,
                             modifier = Modifier.weight(1f),
-                            shape = MaterialTheme.shapes.medium,
-                            color = if (key == done) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surface,
-                            contentColor = if (key == done) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurface,
-                        ) {
-                            Box(
-                                Modifier.heightIn(min = 48.dp)
-                                    .clip(MaterialTheme.shapes.medium)
-                                    .focusProperties { canFocus = false }
-                                    .combinedClickable(
-                                        role = Role.Button,
-                                        onLongClickLabel = clearLabel.takeIf { key == backspace },
-                                        onLongClick = onClear.takeIf { key == backspace },
-                                        onClick = action,
-                                    )
-                                    .semantics { key.description?.let { contentDescription = it } },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    key.label,
-                                    modifier = if (key.description == null) Modifier else Modifier.clearAndSetSemantics {},
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                            }
-                        }
+                            onLongClick = onClear.takeIf { key == backspace },
+                            longClickLabel = clearLabel.takeIf { key == backspace },
+                            color = when {
+                                key == done -> colors.primaryContainer
+                                operator -> colors.secondaryContainer
+                                isSubmitDock -> colors.surfaceVariant
+                                else -> colors.surface
+                            },
+                            contentColor = when {
+                                key == done -> colors.onPrimaryContainer
+                                operator -> colors.onSecondaryContainer
+                                else -> colors.onSurface
+                            },
+                        )
                     }
                 }
             }
+            if (onSubmit != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(keyGap)) {
+                    CalculatorKeyButton(
+                        key = equals,
+                        onClick = onEquals,
+                        modifier = Modifier.weight(1f),
+                        color = colors.surfaceVariant,
+                        contentColor = colors.onSurface,
+                        pill = true,
+                    )
+                    if (showDockDone) {
+                        CalculatorKeyButton(
+                            key = done,
+                            onClick = onDone,
+                            modifier = Modifier.weight(1.5f),
+                            color = colors.primaryContainer,
+                            contentColor = colors.onPrimaryContainer,
+                            pill = true,
+                        )
+                    }
+                    CalculatorSubmitButton(onSubmit, submitEnabled, Modifier.weight(3f), submitLabel)
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun CalculatorKeyButton(
+    key: CalculatorKey,
+    onClick: () -> Unit,
+    color: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
+    pill: Boolean = false,
+) {
+    Surface(
+        modifier = modifier,
+        shape = if (pill) CircleShape else MaterialTheme.shapes.medium,
+        color = color,
+        contentColor = contentColor,
+    ) {
+        Box(
+            Modifier.heightIn(min = 48.dp)
+                .focusProperties { canFocus = false }
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = longClickLabel,
+                    onLongClick = onLongClick,
+                    onClick = onClick,
+                )
+                .semantics { key.description?.let { contentDescription = it } },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                key.label,
+                modifier = if (key.description == null) Modifier else Modifier.clearAndSetSemantics {},
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CalculatorSubmitButton(
+    onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier, label: String? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 48.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.onPrimaryContainer,
+            contentColor = colors.primaryContainer,
+        ),
+    ) {
+        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(label ?: tr(R.string.app_save), Modifier.padding(start = 8.dp))
     }
 }

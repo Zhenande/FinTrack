@@ -3,6 +3,7 @@ package com.lieumanh.fintracking.data.repository
 import androidx.room.withTransaction
 import com.lieumanh.fintracking.data.local.AppDatabase
 import com.lieumanh.fintracking.data.mapper.toDomain
+import com.lieumanh.fintracking.data.mapper.withCombinedOrders
 import com.lieumanh.fintracking.domain.ReportExportRequest
 import com.lieumanh.fintracking.domain.ReportSection
 import com.lieumanh.fintracking.domain.ReportSnapshot
@@ -19,7 +20,7 @@ class RoomReportSnapshotSource(private val database: AppDatabase) : ReportSnapsh
                 request.range.toExclusiveMillis(request.zone),
                 request.walletId,
                 ReportSection.TRANSFERS in request.sections
-            ).map { it.toDomain() }
+            ).withCombinedOrders(database.combinedOrderDao())
         )
     }
 }

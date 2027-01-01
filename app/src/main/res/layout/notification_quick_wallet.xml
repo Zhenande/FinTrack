@@ -3,17 +3,23 @@
     android:id="@+id/quick_wallet_row"
     android:layout_width="match_parent"
     android:layout_height="48dp"
+    android:layout_marginTop="4dp"
+    android:background="@drawable/quick_notification_row"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
 
     <ImageView
         android:id="@+id/quick_wallet_icon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="@drawable/quick_notification_wallet_badge"
         android:importantForAccessibility="no"
-        android:tint="?android:attr/textColorPrimary" />
+        android:padding="7dp"
+        android:tint="@color/quick_notification_accent" />
 
     <TextView
         android:id="@+id/quick_wallet_name"
@@ -21,16 +27,18 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
+        android:layout_marginEnd="8dp"
         android:layout_weight="1"
         android:ellipsize="end"
+        android:fontFamily="@font/commissioner"
         android:importantForAccessibility="no"
-        android:maxLines="1" />
+        android:maxLines="1"
+        android:textColor="@color/quick_notification_on_row"
+        android:textSize="16sp" />
 
-    <TextView
-        style="@android:style/TextAppearance.Material.Notification.Title"
-        android:layout_width="48dp"
-        android:layout_height="match_parent"
-        android:gravity="center"
+    <ImageView
+        android:layout_width="32dp"
+        android:layout_height="32dp"
         android:importantForAccessibility="no"
-        android:text="@string/quick_plus" />
+        android:src="@drawable/ic_quick_add" />
 </LinearLayout>

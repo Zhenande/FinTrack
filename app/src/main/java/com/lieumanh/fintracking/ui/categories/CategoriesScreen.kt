@@ -1,86 +1,89 @@
 package com.lieumanh.fintracking.ui.categories
 
-import com.lieumanh.fintracking.R
-
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.zIndex
-import com.lieumanh.fintracking.domain.model.CategorySetup
-import com.lieumanh.fintracking.domain.model.Transaction
-import com.lieumanh.fintracking.domain.model.activeCategories
-import com.lieumanh.fintracking.domain.model.inCategoryHierarchyOrder
-import kotlinx.coroutines.flow.collectLatest
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.lieumanh.fintracking.R
 import com.lieumanh.fintracking.domain.model.Category
+import com.lieumanh.fintracking.domain.model.CategorySetup
 import com.lieumanh.fintracking.domain.model.LedgerType
+import com.lieumanh.fintracking.domain.model.Transaction
+import com.lieumanh.fintracking.domain.model.activeCategories
+import com.lieumanh.fintracking.domain.model.inCategoryHierarchyOrder
+import com.lieumanh.fintracking.ui.components.AppDropdownActionMenu
 import com.lieumanh.fintracking.ui.components.ChoiceField
+import com.lieumanh.fintracking.ui.components.DropdownAction
 import com.lieumanh.fintracking.ui.components.EmptyMessage
-import com.lieumanh.fintracking.ui.components.FinanceIcon
 import com.lieumanh.fintracking.ui.formatting.categoryName
 import com.lieumanh.fintracking.ui.theme.tr
-import java.util.UUID
-
-private val icons = listOf("restaurant", "cart", "car", "bag", "home", "bolt", "health",
-    "movie", "school", "pet", "work", "gift", "bank", "more")
-private val colors = listOf(0xFFE79A47, 0xFF65B987, 0xFF6299D5, 0xFFDC7F9A, 0xFF9D84CC)
+import com.lieumanh.fintracking.ui.theme.trQuantity
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun CategoriesScreen(
@@ -94,7 +97,8 @@ fun CategoriesScreen(
     setup: CategorySetup?,
     onSetup: (CategorySetup) -> Unit,
     onReorder: (String, String) -> Unit,
-    onDelete: (String, String?, Int, () -> Unit, () -> Unit) -> Unit
+    onDelete: (String, String?, Int, () -> Unit, () -> Unit) -> Unit,
+    onBack: () -> Unit
 ) {
     var type by rememberSaveable { mutableStateOf(LedgerType.EXPENSE) }
     var confirmArchive by remember { mutableStateOf<Category?>(null) }
@@ -103,14 +107,16 @@ fun CategoriesScreen(
         val display = categories.filter { it.isArchived == archived }
         display.filter { it.type == type }.inCategoryHierarchyOrder()
     }
+    val childrenByParent = remember(visible) { visible.groupingBy { it.parentId }.eachCount() }
+    val namesById = remember(categories) { categories.associateBy { it.id } }
     val listState = rememberLazyListState()
     val rows = remember(visible) { visible.associateBy { it.id } }
     val latestRows by rememberUpdatedState(rows)
     val latestReorder by rememberUpdatedState(onReorder)
     var dragged by remember { mutableStateOf<Category?>(null) }
     var target by remember { mutableStateOf<String?>(null) }
-    var pointerY by remember { mutableStateOf(0f) }
-    var grabOffset by remember { mutableStateOf(0f) }
+    var pointerY by remember { mutableFloatStateOf(0f) }
+    var grabOffset by remember { mutableFloatStateOf(0f) }
     val scrollEdge = with(LocalDensity.current) { 56.dp.toPx() }
 
     fun updateTarget() {
@@ -154,157 +160,138 @@ fun CategoriesScreen(
         }
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize().pointerInput(listState) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                val hold = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
-                val y = hold.position.y + listState.layoutInfo.viewportStartOffset
-                val item = listState.layoutInfo.visibleItemsInfo.firstOrNull {
-                    y >= it.offset && y < it.offset + it.size
-                } ?: return@awaitEachGesture
-                val row = latestRows[item.key] ?: return@awaitEachGesture
-                dragged = row
-                target = row.id
-                pointerY = y
-                grabOffset = y - item.offset
-
-                try {
-                    // Take ownership after the hold, before LazyColumn consumes movement for scrolling.
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        val change = event.changes.firstOrNull { it.id == hold.id } ?: break
-                        if (change.isConsumed) break
-                        change.consume()
-                        if (!change.pressed) {
-                            endDrag(true)
-                            break
-                        }
-                        pointerY = change.position.y + listState.layoutInfo.viewportStartOffset
-                        updateTarget()
-                    }
-                } finally {
-                    if (dragged != null) endDrag(false)
-                }
-            }
-        },
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        item {
-            Text(if (archived) tr(R.string.app_archived_categories)
-                else tr(R.string.app_categories),
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(type == LedgerType.EXPENSE, onClick = { type = LedgerType.EXPENSE },
-                    label = { Text(tr(R.string.app_expense)) })
-                FilterChip(type == LedgerType.INCOME, onClick = { type = LedgerType.INCOME },
-                    label = { Text(tr(R.string.app_income)) })
-            }
-        }
-        if (!archived && setup == null) item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(tr(R.string.category_setup_title), style = MaterialTheme.typography.titleMedium)
-                Button(onClick = { onSetup(CategorySetup.SUGGESTED) }) {
-                    Text(tr(R.string.category_setup_suggested))
-                }
-                OutlinedButton(onClick = { onSetup(CategorySetup.EMPTY) }) {
-                    Text(tr(R.string.category_setup_empty))
-                }
-            }
-        }
-        if (visible.isEmpty()) item {
-            EmptyMessage(tr(R.string.app_no_categories),
-                tr(R.string.app_add_one_to_organize_transactions))
-        }
-        items(visible, key = { it.id }) { category ->
-            var menuOpen by remember { mutableStateOf(false) }
-            val isDragging = dragged?.id == category.id
-            val isTarget = target == category.id && dragged != null
-            Card(
-                modifier = Modifier.fillMaxWidth().zIndex(if (isDragging) 1f else 0f)
-                    .graphicsLayer {
-                        if (isDragging) {
-                            val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == category.id }
-                            translationY = item?.let { pointerY - grabOffset - it.offset } ?: 0f
-                            alpha = 0.94f
-                        } else {
-                            translationY = 0f
-                            alpha = 1f
-                        }
-                    },
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isTarget) MaterialTheme.colorScheme.secondaryContainer
-                        else MaterialTheme.colorScheme.surface
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+    val addAction: (@Composable RowScope.() -> Unit)? = if (archived) null else {
+        {
+            Button(
+                onClick = { onAdd(type) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
-                Row(Modifier.padding(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    if (category.parentId != null) Spacer(Modifier.padding(start = 12.dp))
-                    FinanceIcon(category.icon, category.color)
-                    Text(categoryName(category), modifier = Modifier.weight(1f).padding(start = 9.dp),
-                        style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                    Icon(
-                        Icons.Default.DragHandle, contentDescription = tr(R.string.category_drag_handle),
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                    )
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = tr(R.string.app_actions))
-                        }
-                        DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text(tr(R.string.app_edit)) },
-                                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                                onClick = { menuOpen = false; onEdit(category.id) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(tr(R.string.app_move_up)) },
-                                leadingIcon = { Icon(Icons.Default.ArrowUpward, contentDescription = null) },
-                                onClick = { menuOpen = false; onMove(category, -1) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(tr(R.string.app_move_down)) },
-                                leadingIcon = { Icon(Icons.Default.ArrowDownward, contentDescription = null) },
-                                onClick = { menuOpen = false; onMove(category, 1) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(tr(R.string.app_delete)) },
-                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-                                onClick = { menuOpen = false; deleteId = category.id }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(if (archived) tr(R.string.app_restore) else tr(R.string.app_archive)) },
-                                leadingIcon = {
-                                    Icon(if (archived) Icons.Default.Unarchive else Icons.Default.Archive,
-                                        contentDescription = null)
-                                },
-                                onClick = {
-                                    menuOpen = false
-                                    if (archived) onUpdate(category.copy(isArchived = false))
-                                    else confirmArchive = category
-                                }
-                            )
-                        }
-                    }
-                }
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(tr(R.string.app_add_category), modifier = Modifier.padding(start = 8.dp))
             }
         }
-        if (!archived) item {
-            Button(onClick = { onAdd(type) }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Text(tr(R.string.app_add_category), modifier = Modifier.padding(start = 6.dp))
+    }
+
+    CategoryLayout(actions = addAction) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().pointerInput(listState) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val hold = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                    val y = hold.position.y + listState.layoutInfo.viewportStartOffset
+                    val item = listState.layoutInfo.visibleItemsInfo.firstOrNull {
+                        y >= it.offset && y < it.offset + it.size
+                    } ?: return@awaitEachGesture
+                    val row = latestRows[item.key] ?: return@awaitEachGesture
+                    dragged = row
+                    target = row.id
+                    pointerY = y
+                    grabOffset = y - item.offset
+
+                    try {
+                        // Take ownership after the hold, before LazyColumn consumes movement for scrolling.
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == hold.id } ?: break
+                            if (change.isConsumed) break
+                            change.consume()
+                            if (!change.pressed) {
+                                endDrag(true)
+                                break
+                            }
+                            pointerY = change.position.y + listState.layoutInfo.viewportStartOffset
+                            updateTarget()
+                        }
+                    } finally {
+                        if (dragged != null) endDrag(false)
+                    }
+                }
+            },
+            contentPadding = PaddingValues(horizontal = categoryPageMargin, vertical = 16.dp)
+        ) {
+            item {
+                val title = tr(if (archived) R.string.app_archived_categories else R.string.app_categories)
+                CategoryHeader(title, onBack) {
+                    CategoryCount(visible.size)
+                }
+            }
+            item {
+                Box(Modifier.padding(top = 16.dp)) {
+                    CategoryTypeSelector(
+                        type = type,
+                        onSelect = { type = it },
+                        role = Role.Tab
+                    )
+                }
+            }
+            if (!archived && setup == null) item {
+                CategorySetupCard(onSetup, Modifier.padding(top = 20.dp))
+            }
+            if (visible.isEmpty()) item {
+                Surface(
+                    modifier = Modifier.padding(top = 20.dp),
+                    shape = categoryPanelShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    EmptyMessage(
+                        tr(R.string.app_no_categories),
+                        tr(if (archived) R.string.category_no_archived_hint
+                            else R.string.app_add_one_to_organize_transactions)
+                    )
+                }
+            }
+            itemsIndexed(visible, key = { _, category -> category.id }) { index, category ->
+                val isDragging = dragged?.id == category.id
+                val first = index == 0
+                val last = index == visible.lastIndex
+                val childCount = childrenByParent[category.id] ?: 0
+                val parent = category.parentId?.let(namesById::get)
+                val subtitle = when {
+                    parent != null -> tr(R.string.category_subcategory_of, categoryName(parent))
+                    childCount > 0 -> trQuantity(R.plurals.category_subcategory_count, childCount)
+                    else -> tr(R.string.category_top_level)
+                }
+                CategoryListRow(
+                    category = category,
+                    archived = archived,
+                    subtitle = subtitle,
+                    first = first,
+                    last = last,
+                    highlighted = dragged != null && (target == category.id || isDragging),
+                    onEdit = { onEdit(category.id) },
+                    onMove = { onMove(category, it) },
+                    onDelete = { deleteId = category.id },
+                    onArchive = {
+                        if (archived) onUpdate(category.copy(isArchived = false))
+                        else confirmArchive = category
+                    },
+                    modifier = Modifier.zIndex(if (isDragging) 1f else 0f)
+                        .graphicsLayer {
+                            if (isDragging) {
+                                val item = listState.layoutInfo.visibleItemsInfo
+                                    .firstOrNull { it.key == category.id }
+                                translationY = item?.let { pointerY - grabOffset - it.offset } ?: 0f
+                                alpha = 0.94f
+                            } else {
+                                translationY = 0f
+                                alpha = 1f
+                            }
+                        }
+                        .padding(top = if (first) 20.dp else 0.dp)
+                )
             }
         }
     }
     categories.firstOrNull { it.id == deleteId }?.let { category ->
         CategoryDeleteDialog(
             category, categories, transactions.count { it.categoryId == category.id },
+            usedByOrders = transactions.any { payment ->
+                val order = payment.combinedOrder
+                order != null && (payment.categoryId == category.id ||
+                    order.items.any { it.subcategoryId == category.id })
+            },
             onClose = { deleteId = null },
             onArchive = { confirmArchive = category; deleteId = null },
             onAddReplacement = { onAdd(category.type) },
@@ -325,10 +312,141 @@ fun CategoriesScreen(
 }
 
 @Composable
+private fun CategoryCount(count: Int) {
+    val label = trQuantity(R.plurals.category_count, count)
+    Surface(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = label },
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    ) {
+        Text(
+            tr(R.string.category_count_number, count),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium
+        )
+    }
+}
+
+@Composable
+private fun CategorySetupCard(onSetup: (CategorySetup) -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = categoryPanelShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(tr(R.string.category_setup_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                tr(R.string.category_setup_description),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = { onSetup(CategorySetup.SUGGESTED) }) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Text(tr(R.string.category_setup_suggested), Modifier.padding(start = 4.dp))
+                }
+                OutlinedButton(
+                    onClick = { onSetup(CategorySetup.EMPTY) },
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Text(tr(R.string.category_setup_empty))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryListRow(
+    category: Category,
+    archived: Boolean,
+    subtitle: String,
+    first: Boolean,
+    last: Boolean,
+    highlighted: Boolean,
+    onEdit: () -> Unit,
+    onMove: (Int) -> Unit,
+    onDelete: () -> Unit,
+    onArchive: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val top = if (first) 20.dp else 0.dp
+    val bottom = if (last) 20.dp else 0.dp
+    val shape = RoundedCornerShape(top, top, bottom, bottom)
+    val name = categoryName(category)
+    val editLabel = tr(R.string.category_edit_named, name)
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(scheme.outlineVariant)
+            .padding(start = 1.dp, end = 1.dp, top = if (first) 1.dp else 0.dp,
+                bottom = if (last) 1.dp else 0.dp)
+    ) {
+        val innerTop = (top - 1.dp).coerceAtLeast(0.dp)
+        val innerBottom = (bottom - 1.dp).coerceAtLeast(0.dp)
+        Surface(
+            shape = RoundedCornerShape(innerTop, innerTop, innerBottom, innerBottom),
+            color = if (highlighted) scheme.secondaryContainer else scheme.surfaceContainerLowest
+        ) {
+            Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).heightIn(min = 62.dp)
+                        .padding(start = if (category.parentId != null) 28.dp else 15.dp, end = 4.dp,
+                            top = 8.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CategoryIconBadge(category.icon, category.color, Modifier.size(36.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            subtitle, color = scheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+                IconButton(onClick = onEdit) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = editLabel,
+                        tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp)
+                    )
+                }
+                AppDropdownActionMenu(
+                    actions = listOf(
+                        DropdownAction(tr(R.string.app_edit), Icons.Default.Edit, onEdit),
+                        DropdownAction(tr(R.string.app_move_up), Icons.Default.ArrowUpward) { onMove(-1) },
+                        DropdownAction(tr(R.string.app_move_down), Icons.Default.ArrowDownward) { onMove(1) },
+                        DropdownAction(tr(R.string.app_delete), Icons.Default.Delete, onDelete),
+                        DropdownAction(
+                            tr(if (archived) R.string.app_restore else R.string.app_archive),
+                            if (archived) Icons.Default.Unarchive else Icons.Default.Archive,
+                            onArchive,
+                        ),
+                    ),
+                ) { open ->
+                    IconButton(onClick = open) {
+                        Icon(
+                            Icons.Default.MoreVert,
+                            contentDescription = tr(R.string.category_actions_named, name),
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+        if (!last) HorizontalDivider(color = scheme.outlineVariant)
+    }
+}
+
+@Composable
 private fun CategoryDeleteDialog(
     category: Category,
     categories: List<Category>,
     count: Int,
+    usedByOrders: Boolean,
     onClose: () -> Unit,
     onArchive: () -> Unit,
     onAddReplacement: () -> Unit,
@@ -352,6 +470,7 @@ private fun CategoryDeleteDialog(
             ) {
                 Text(tr(R.string.category_delete_count, count))
                 when {
+                    usedByOrders -> Text(tr(R.string.shopee_archived_reference))
                     hasChildren -> Text(tr(R.string.category_delete_children))
                     count == 0 -> Text(tr(R.string.category_delete_unused))
                     else -> {
@@ -365,7 +484,7 @@ private fun CategoryDeleteDialog(
                         )
                     }
                 }
-                if (!category.isArchived && (hasChildren || count > 0)) {
+                if (!category.isArchived && (usedByOrders || hasChildren || count > 0)) {
                     TextButton(onClick = onArchive, enabled = !deleting) { Text(tr(R.string.app_archive)) }
                 }
             }
@@ -376,90 +495,11 @@ private fun CategoryDeleteDialog(
                     deleting = true
                     onDelete(category.id, replacement?.id, count, onClose) { deleting = false }
                 },
-                enabled = !deleting && !hasChildren && (count == 0 || replacement != null)
+                enabled = !deleting && !usedByOrders && !hasChildren && (count == 0 || replacement != null)
             ) {
                 Text(tr(if (count > 0) R.string.category_delete_reassign else R.string.app_delete))
             }
         },
         dismissButton = { TextButton(onClick = onClose, enabled = !deleting) { Text(tr(R.string.app_cancel)) } }
     )
-}
-
-@Composable
-fun CategoryForm(
-    existing: Category?,
-    initialType: String,
-    categories: List<Category>,
-    onSave: (Category, () -> Unit) -> Unit,
-    onBack: () -> Unit,
-    lockType: Boolean = false
-) {
-    val existingName = categoryName(existing)
-    val id = rememberSaveable(existing?.id) { existing?.id ?: UUID.randomUUID().toString() }
-    val createdAt = rememberSaveable(existing?.id) { existing?.createdAt ?: System.currentTimeMillis() }
-    var saving by remember { mutableStateOf(false) }
-    var name by rememberSaveable(existing?.id) { mutableStateOf(if (existing == null) "" else existingName) }
-    var type by rememberSaveable(existing?.id) { mutableStateOf(existing?.type ?: initialType) }
-    var parentId by rememberSaveable(existing?.id) { mutableStateOf(existing?.parentId) }
-    var icon by rememberSaveable(existing?.id) { mutableStateOf(existing?.icon ?: "more") }
-    var color by rememberSaveable(existing?.id) { mutableStateOf(existing?.color ?: colors[0]) }
-    var error by remember { mutableStateOf(false) }
-    val parents = categories.filter {
-        it.type == type && it.parentId == null && !it.isArchived && it.id != existing?.id
-    }
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (existing == null) tr(R.string.app_new_category) else tr(R.string.app_edit_category),
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        OutlinedTextField(name, { name = it }, label = { Text(tr(R.string.app_category_name)) },
-            singleLine = true, modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(type == LedgerType.EXPENSE, enabled = !lockType, onClick = { type = LedgerType.EXPENSE; parentId = null },
-                label = { Text(tr(R.string.app_expense)) })
-            FilterChip(type == LedgerType.INCOME, enabled = !lockType, onClick = { type = LedgerType.INCOME; parentId = null },
-                label = { Text(tr(R.string.app_income)) })
-        }
-        ChoiceField(tr(R.string.app_parent_category_optional),
-            categories.firstOrNull { it.id == parentId }, parents,
-            { categoryName(it) }, { parentId = it.id })
-        if (parentId != null) OutlinedButton(onClick = { parentId = null }) {
-            Text(tr(R.string.app_no_parent))
-        }
-        Text(tr(R.string.app_icon), style = MaterialTheme.typography.labelMedium)
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(icons) { choice ->
-                FilterChip(icon == choice, onClick = { icon = choice },
-                    label = { androidx.compose.material3.Icon(
-                        com.lieumanh.fintracking.ui.components.financeIcon(choice), contentDescription = choice
-                    ) })
-            }
-        }
-        Text(tr(R.string.app_color), style = MaterialTheme.typography.labelMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            colors.forEach { swatch ->
-                FilterChip(color == swatch, onClick = { color = swatch },
-                    label = { Text("●", color = Color(swatch)) })
-            }
-        }
-        if (error) Text(tr(R.string.app_enter_a_category_name),
-            color = MaterialTheme.colorScheme.error)
-        Spacer(Modifier.padding(top = 8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(tr(R.string.app_cancel)) }
-            Button(onClick = {
-                if (name.isBlank()) error = true
-                else {
-                    saving = true
-                    onSave(Category(
-                        id = id, name = name.trim(), type = type,
-                        parentId = parentId, icon = icon, color = color,
-                        sortOrder = existing?.sortOrder ?: categories.size,
-                        isArchived = existing?.isArchived ?: false,
-                        systemKey = existing?.systemKey?.takeIf { name.trim() == existingName },
-                        createdAt = createdAt, updatedAt = System.currentTimeMillis()
-                    )) { saving = false }
-                }
-            }, modifier = Modifier.weight(1f), enabled = !saving) { Text(tr(R.string.app_save)) }
-        }
-    }
 }

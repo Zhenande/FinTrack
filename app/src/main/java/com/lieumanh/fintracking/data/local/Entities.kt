@@ -1,5 +1,6 @@
 package com.lieumanh.fintracking.data.local
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -64,5 +65,6 @@ data class TransactionEntity(
     val note: String,
     val transactionDate: Long,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    @Embedded(prefix = "insight_") val expense: ExpenseSnapshotColumns? = null
 )

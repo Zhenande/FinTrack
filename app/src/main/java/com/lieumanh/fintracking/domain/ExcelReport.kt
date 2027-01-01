@@ -54,7 +54,8 @@ data class ExcelReport(
     val expenseCount: Int,
     val categories: List<ExportCategory>,
     val wallets: List<ExportWallet>,
-    val trend: ReportTrend
+    val trend: ReportTrend,
+    val shopee: ShopeeSpending? = null
 ) {
     companion object {
         fun calculate(request: ReportExportRequest, snapshot: ReportSnapshot): ExcelReport {
@@ -90,7 +91,8 @@ data class ExcelReport(
                     }
                 } else emptyList(),
                 if (ReportSection.TIMELINE in request.sections)
-                    ReportData.aggregateTrend(financial, request.range, request.period, request.zone) else ReportTrend()
+                    ReportData.aggregateTrend(financial, request.range, request.period, request.zone) else ReportTrend(),
+                summarizeShopee(financial, snapshot.categories)
             )
         }
 

@@ -15,12 +15,16 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.AnnotatedString
@@ -30,12 +34,18 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lieumanh.fintracking.data.repository.AppSettings
+import com.lieumanh.fintracking.domain.model.Category
+import com.lieumanh.fintracking.domain.model.LedgerType
+import com.lieumanh.fintracking.domain.model.Transaction
+import com.lieumanh.fintracking.domain.model.Wallet
 import com.lieumanh.fintracking.ui.components.AmountInputState
 import com.lieumanh.fintracking.ui.components.AmountTextField
 import com.lieumanh.fintracking.ui.components.CalculatorForm
 import com.lieumanh.fintracking.ui.components.rememberAmountFormatter
 import com.lieumanh.fintracking.ui.components.rememberAmountInputState
 import com.lieumanh.fintracking.ui.theme.FinTheme
+import com.lieumanh.fintracking.ui.transactions.TransactionForm
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
@@ -72,6 +82,38 @@ class AmountKeyboardTest {
         compose.onNodeWithText("Done").assertDoesNotExist()
     }
 
+    @Test fun keypadAndTextReplacementRemoveLeadingZeros() {
+        showForm()
+        val amount = compose.onNodeWithTag("amount")
+        amount.performClick()
+
+        digit("0")
+        digit("00")
+        assertAmount("")
+        digit("1")
+        digit("00")
+        assertAmount("100")
+
+        amount.performTextReplacement("001,200+00030")
+        assertAmount("1,200 + 30")
+        key("Equals")
+        assertAmount("1,230")
+
+        amount.performTextReplacement("102")
+        amount.performTextInputSelection(TextRange(0, 1), relativeToOriginalText = true)
+        key("Backspace")
+        assertAmount("2")
+    }
+
+    @Test fun zeroRemainsAvailableForOpeningBalances() {
+        showForm(positiveOnly = false)
+        compose.onNodeWithTag("amount").performClick()
+        digit("00")
+        assertAmount("0")
+        compose.onNodeWithText("Done").performClick()
+        assertAmount("0")
+    }
+
     @Test fun invalidExpressionsKeepTheKeyboardOpenAndBackOrAnotherFieldDismissesIt() {
         showForm()
         val amount = compose.onNodeWithTag("amount")
@@ -85,7 +127,9 @@ class AmountKeyboardTest {
         compose.onNodeWithText("Cannot divide by zero.").assertIsDisplayed()
         compose.onNodeWithContentDescription("Backspace").performTouchInput { longClick() }
         assertAmount("")
-        digit("0")
+        digit("1")
+        key("Subtract")
+        digit("1")
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Enter an amount greater than zero.").assertIsDisplayed()
 
@@ -127,11 +171,67 @@ class AmountKeyboardTest {
         compose.onNodeWithText("Xong").assertDoesNotExist()
     }
 
-    private fun showForm(language: String = "EN", fractionDigits: Int = 0) {
+    @Test fun addTransactionDismissesTheKeypadAndSavesOnlyWithSave() {
+        val cash = Wallet("cash", "Cash", "CASH", "cash", 0xFF219653, 0, null, true, 0, false, 1, 1)
+        val food = Category("food", "Food", LedgerType.EXPENSE, null, "food", 0xFFD9534F, 0, false, null, 1, 1)
+        val submitted = mutableListOf<Transaction>()
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                FinTheme(AppSettings(language = "EN")) {
+                    TransactionForm(
+                        existing = null,
+                        duplicate = false,
+                        wallets = listOf(cash),
+                        categories = listOf(food),
+                        lastWalletId = cash.id,
+                        onSave = { transaction, _ -> submitted.add(transaction) },
+                        onAddWallet = {},
+                        onBack = {},
+                        currencyStyle = "VND",
+                    )
+                }
+            }
+        }
+
+        digit("1")
+        digit("00")
+        key("Add")
+        digit("2")
+        val save = compose.onNodeWithText("Save")
+        save.performClick()
+        compose.runOnIdle { assertEquals(0, submitted.size) }
+
+        val category = compose.onNodeWithText("Select category")
+        category.performScrollTo().performTouchInput { click() }
+        compose.onNodeWithText("Done").assertDoesNotExist()
+        compose.onNodeWithText(food.name).performScrollTo().performClick()
+
+        val amount = compose.onNodeWithContentDescription("Amount")
+        amount.performScrollTo().performTouchInput { click() }
+        val done = compose.onNodeWithText("Done")
+        done.assertIsDisplayed()
+        done.performClick()
+        done.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, submitted.size) }
+
+        save.performClick().assertIsNotEnabled()
+
+        compose.runOnIdle {
+            val saved = submitted.single()
+            assertEquals(102L, saved.amount)
+            assertEquals(LedgerType.EXPENSE, saved.type)
+            assertEquals(cash.id, saved.sourceWalletId)
+            assertEquals(food.id, saved.categoryId)
+        }
+    }
+
+    private fun showForm(language: String = "EN", fractionDigits: Int = 0, positiveOnly: Boolean = true) {
         compose.runOnUiThread {
             compose.activity.setContent {
                 FinTheme(AppSettings(language = language)) {
-                    val amount = rememberAmountInputState(initialText = "", fractionDigits = fractionDigits, positiveOnly = true)
+                    val amount = rememberAmountInputState(
+                        initialText = "", fractionDigits = fractionDigits, positiveOnly = positiveOnly,
+                    )
                     val formatter = rememberAmountFormatter()
                     var active by remember { mutableStateOf<AmountInputState?>(null) }
                     var note by remember { mutableStateOf("") }

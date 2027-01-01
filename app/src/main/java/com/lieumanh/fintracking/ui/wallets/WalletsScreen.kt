@@ -1,39 +1,47 @@
 package com.lieumanh.fintracking.ui.wallets
 
-import com.lieumanh.fintracking.R
-
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,25 +52,40 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lieumanh.fintracking.R
+import com.lieumanh.fintracking.domain.FinanceMath
 import com.lieumanh.fintracking.domain.model.Transaction
 import com.lieumanh.fintracking.domain.model.Wallet
-import com.lieumanh.fintracking.domain.FinanceMath
 import com.lieumanh.fintracking.ui.components.AmountInputState
 import com.lieumanh.fintracking.ui.components.AmountTextField
 import com.lieumanh.fintracking.ui.components.CalculatorForm
+import com.lieumanh.fintracking.ui.components.ChoiceField
+import com.lieumanh.fintracking.ui.components.EmptyMessage
+import com.lieumanh.fintracking.ui.components.WalletOptionIcon
+import com.lieumanh.fintracking.ui.components.money
 import com.lieumanh.fintracking.ui.components.rememberAmountFormatter
 import com.lieumanh.fintracking.ui.components.rememberAmountInputState
 import com.lieumanh.fintracking.ui.components.vndCurrencyLabel
-import com.lieumanh.fintracking.ui.components.ChoiceField
-import com.lieumanh.fintracking.ui.components.EmptyMessage
-import com.lieumanh.fintracking.ui.components.FinanceIcon
-import com.lieumanh.fintracking.ui.components.money
+import com.lieumanh.fintracking.ui.theme.appLocale
 import com.lieumanh.fintracking.ui.theme.tr
 import java.math.BigInteger
+import java.util.Locale
 import java.util.UUID
+
+private val WalletCardShape = RoundedCornerShape(20.dp)
+private val WalletBalanceGreen = Color(0xFF00543D)
+private val WalletBalanceLabel = Color(0xFFBDF1D8)
+private val WalletActionSize = 48.dp
 
 private val walletTypes = listOf("CASH", "BANK", "CREDIT", "EWALLET", "OTHER")
 private val palette = listOf(0xFF219653, 0xFF5E82A3, 0xFF936EC0, 0xFFE29B42, 0xFFD77979)
@@ -95,130 +118,287 @@ fun WalletsScreen(
     onUpdate: (Wallet) -> Unit,
     onMove: (Wallet, Int) -> Unit
 ) {
+    val locale = appLocale()
     val shown = remember(wallets, archived) {
         wallets.filter { it.isArchived == archived }.sortedBy { it.sortOrder }
     }
-    val balances = remember(wallets, transactions) {
-        wallets.associate { it.id to FinanceMath.balance(it, transactions) }
+    val balances = remember(shown, transactions) {
+        shown.associate { it.id to FinanceMath.balance(it, transactions) }
     }
-    val totalBalance = remember(wallets, transactions) {
-        FinanceMath.totalBalance(wallets, transactions)
-    }
-    var confirmArchive by remember { mutableStateOf<Wallet?>(null) }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
-            Text(if (archived) tr(R.string.app_archived_wallets) else tr(R.string.app_wallets),
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        }
-        if (!archived) {
+    var archiveId by rememberSaveable { mutableStateOf<String?>(null) }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(18.dp)) {
-                        Text(tr(R.string.app_total_wallet), style = MaterialTheme.typography.titleMedium)
-                        Text(money(totalBalance, style),
-                            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text(tr(R.string.app_included_wallets_including_credit_card_debt),
-                            style = MaterialTheme.typography.bodySmall)
+                Text(
+                    tr(if (archived) R.string.app_archived_wallets else R.string.app_wallets),
+                    Modifier.semantics { heading() },
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            if (!archived) {
+                item {
+                    val totalBalance = remember(wallets, transactions) {
+                        FinanceMath.totalBalance(wallets, transactions)
+                    }
+                    WalletBalanceCard(money(totalBalance, style, locale))
+                }
+            }
+            if (shown.isEmpty()) {
+                item {
+                    EmptyMessage(
+                        tr(if (archived) R.string.app_no_archived_wallets else R.string.app_create_your_first_wallet),
+                        tr(R.string.app_your_balances_are_calculated_from_transactions)
+                    )
+                }
+            }
+            itemsIndexed(shown, key = { _, wallet -> wallet.id }) { index, wallet ->
+                WalletOverviewCard(
+                    wallet = wallet,
+                    balance = balances.getValue(wallet.id),
+                    style = style,
+                    locale = locale,
+                    canMoveUp = index > 0,
+                    canMoveDown = index < shown.lastIndex,
+                    onOpen = { onOpen(wallet.id) },
+                    onEdit = { onEdit(wallet.id) },
+                    onInclude = { onUpdate(wallet.copy(includeInTotal = it)) },
+                    onMove = { onMove(wallet, it) },
+                    onArchiveOrRestore = {
+                        if (archived) onUpdate(wallet.copy(isArchived = false)) else archiveId = wallet.id
+                    }
+                )
+            }
+            if (!archived) {
+                item {
+                    Button(
+                        onClick = onAdd,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = WalletBalanceGreen,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(tr(R.string.app_add_wallet))
                     }
                 }
             }
         }
-        if (shown.isEmpty()) item {
-            EmptyMessage(
-                if (archived) tr(R.string.app_no_archived_wallets)
-                else tr(R.string.app_create_your_first_wallet),
-                tr(R.string.app_your_balances_are_calculated_from_transactions)
+    }
+    wallets.firstOrNull { it.id == archiveId && !it.isArchived }?.let { wallet ->
+        AlertDialog(
+            onDismissRequest = { archiveId = null },
+            title = { Text(tr(R.string.app_archive_wallet)) },
+            text = { Text(tr(R.string.app_its_transactions_will_stay_in_history_and_reports)) },
+            confirmButton = {
+                Button(onClick = {
+                    onUpdate(wallet.copy(isArchived = true))
+                    archiveId = null
+                }) {
+                    Text(tr(R.string.app_archive))
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { archiveId = null }) { Text(tr(R.string.app_cancel)) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun WalletBalanceCard(amount: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = WalletBalanceGreen,
+        contentColor = Color.White,
+        shape = WalletCardShape
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                tr(R.string.wallet_total_balance),
+                color = WalletBalanceLabel,
+                style = MaterialTheme.typography.labelMedium
+            )
+            Text(
+                amount,
+                style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                tr(R.string.app_included_wallets_including_credit_card_debt),
+                color = WalletBalanceLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
-        items(shown, key = { it.id }) { wallet ->
-            val balance = balances.getValue(wallet.id)
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { if (!archived) onOpen(wallet.id) },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FinanceIcon(wallet.icon, wallet.color)
-                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                            Text(wallet.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(walletTypeName(wallet.type), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WalletOverviewCard(
+    wallet: Wallet,
+    balance: Long,
+    style: String,
+    locale: Locale,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onOpen: () -> Unit,
+    onEdit: () -> Unit,
+    onInclude: (Boolean) -> Unit,
+    onMove: (Int) -> Unit,
+    onArchiveOrRestore: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = WalletCardShape,
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outline)
+    ) {
+        BoxWithConstraints(Modifier.padding(horizontal = 16.dp)) {
+            val balanceWidth = maxWidth * 0.55f
+            val fontScale = LocalDensity.current.fontScale
+            val stackBalance = maxWidth < 260.dp || fontScale >= 1.3f
+            val showInlineActions = maxWidth >= 316.dp && fontScale <= 1.2f
+            val toggleWidth = if (showInlineActions) maxWidth - WalletActionSize * 4 else maxWidth
+            val openModifier = if (wallet.isArchived) Modifier else Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = tr(R.string.wallet_open_transactions),
+                    onClick = onOpen
+                )
+            Column {
+                Column(
+                    Modifier.fillMaxWidth().then(openModifier).padding(vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = if (stackBalance) Modifier.fillMaxWidth() else Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(40.dp)
+                                    .background(colors.secondaryContainer, RoundedCornerShape(14.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                WalletOptionIcon(wallet)
+                            }
+                            Column {
+                                Text(wallet.name, style = typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    walletTypeName(wallet.type),
+                                    color = colors.onSurfaceVariant,
+                                    style = typography.bodyMedium
+                                )
+                            }
                         }
-                        Text(money(balance, style), style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (balance < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            money(balance, style, locale),
+                            modifier = if (stackBalance) Modifier.fillMaxWidth().padding(start = 52.dp)
+                                else Modifier.widthIn(max = balanceWidth),
+                            color = if (balance < 0) colors.error else colors.onSurface,
+                            style = typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = if (stackBalance) TextAlign.Start else TextAlign.End
+                        )
                     }
                     if (wallet.type == "CREDIT") {
                         val outstanding = BigInteger.valueOf(balance).negate().max(BigInteger.ZERO)
                         Text(
-                            tr(R.string.app_outstanding) + ": " + money(outstanding, style) +
+                            tr(R.string.app_outstanding) + ": " + money(outstanding, style, locale) +
                                 (wallet.creditLimit?.let {
                                     "  •  " + tr(R.string.app_available) + ": " +
-                                        money(BigInteger.valueOf(it).subtract(outstanding), style)
+                                        money(BigInteger.valueOf(it).subtract(outstanding), style, locale)
                                 } ?: ""),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 5.dp)
+                            color = colors.onSurfaceVariant,
+                            style = typography.bodySmall
                         )
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (!archived) {
-                            Text(tr(R.string.app_include_in_total), style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(1f))
-                            Switch(wallet.includeInTotal, onCheckedChange = {
-                                onUpdate(wallet.copy(includeInTotal = it))
-                            })
-                        } else Spacer(Modifier.weight(1f))
-                        IconButton(onClick = { onMove(wallet, -1) }) {
-                            Icon(Icons.Default.ArrowUpward, contentDescription = tr(R.string.app_move_up))
-                        }
-                        IconButton(onClick = { onMove(wallet, 1) }) {
-                            Icon(Icons.Default.ArrowDownward, contentDescription = tr(R.string.app_move_down))
-                        }
-                        if (!archived) {
-                            IconButton(onClick = { onEdit(wallet.id) }) {
-                                Icon(Icons.Default.Edit, contentDescription = tr(R.string.app_edit))
-                            }
-                        }
-                        IconButton(onClick = {
-                            if (archived) onUpdate(wallet.copy(isArchived = false))
-                            else confirmArchive = wallet
-                        }) {
-                            Icon(if (archived) Icons.Default.Unarchive else Icons.Default.Archive,
-                                contentDescription = if (archived) tr(R.string.app_restore) else tr(R.string.app_archive))
-                        }
-                    }
                 }
-            }
-        }
-        if (!archived) item {
-            Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Text(tr(R.string.app_add_wallet), modifier = Modifier.padding(start = 7.dp))
+                HorizontalDivider(color = colors.outline)
+                WalletCardActions(
+                    wallet, toggleWidth, canMoveUp, canMoveDown,
+                    onInclude, onMove, onEdit, onArchiveOrRestore
+                )
             }
         }
     }
-    confirmArchive?.let { wallet ->
-        AlertDialog(
-            onDismissRequest = { confirmArchive = null },
-            title = { Text(tr(R.string.app_archive_wallet)) },
-            text = { Text(tr(R.string.app_its_transactions_will_stay_in_history_and_reports)) },
-            confirmButton = {
-                Button(onClick = { onUpdate(wallet.copy(isArchived = true)); confirmArchive = null }) {
-                    Text(tr(R.string.app_archive))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WalletCardActions(
+    wallet: Wallet,
+    toggleWidth: Dp,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onInclude: (Boolean) -> Unit,
+    onMove: (Int) -> Unit,
+    onEdit: () -> Unit,
+    onArchiveOrRestore: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.End,
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        if (!wallet.isArchived) {
+            Row(
+                modifier = Modifier.width(toggleWidth).heightIn(min = WalletActionSize).toggleable(
+                    value = wallet.includeInTotal,
+                    role = Role.Switch,
+                    onValueChange = onInclude
+                ),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    tr(R.string.app_include_in_total),
+                    Modifier.weight(1f, fill = false),
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Switch(checked = wallet.includeInTotal, onCheckedChange = null)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onMove(-1) }, enabled = canMoveUp, modifier = Modifier.size(WalletActionSize)) {
+                Icon(Icons.Default.ArrowUpward, tr(R.string.wallet_named_action, tr(R.string.app_move_up), wallet.name))
+            }
+            IconButton(onClick = { onMove(1) }, enabled = canMoveDown, modifier = Modifier.size(WalletActionSize)) {
+                Icon(Icons.Default.ArrowDownward, tr(R.string.wallet_named_action, tr(R.string.app_move_down), wallet.name))
+            }
+            if (!wallet.isArchived) {
+                IconButton(onClick = onEdit, modifier = Modifier.size(WalletActionSize)) {
+                    Icon(Icons.Default.Edit, tr(R.string.wallet_named_action, tr(R.string.app_edit), wallet.name))
                 }
-            },
-            dismissButton = { OutlinedButton(onClick = { confirmArchive = null }) { Text(tr(R.string.app_cancel)) } }
-        )
+            }
+            IconButton(onClick = onArchiveOrRestore, modifier = Modifier.size(WalletActionSize)) {
+                val label = tr(if (wallet.isArchived) R.string.app_restore else R.string.app_archive)
+                Icon(
+                    if (wallet.isArchived) Icons.Default.Unarchive else Icons.Default.Archive,
+                    tr(R.string.wallet_named_action, label, wallet.name)
+                )
+            }
+        }
     }
 }
 

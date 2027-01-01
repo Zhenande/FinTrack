@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shopee_combine">Combine order</string>
+    <string name="shopee_combine_hint">Split the payment across order item sub-categories</string>
+    <string name="shopee_supports_combined_orders">Supports combined orders</string>
+    <string name="shopee_total">Total payment</string>
+    <string name="shopee_allocated">Allocated</string>
+    <string name="shopee_remaining">Remaining</string>
+    <string name="shopee_summary">Allocation summary</string>
+    <string name="shopee_pending">Pending allocation</string>
+    <string name="shopee_partial">Partially allocated</string>
+    <string name="shopee_complete">Fully allocated</string>
+    <string name="shopee_invalid">Allocated amount exceeds payment</string>
+    <string name="shopee_orders">Shopee orders (%1$d)</string>
+    <string name="shopee_add_item">Add order item</string>
+    <string name="shopee_edit_item">Edit order item</string>
+    <string name="shopee_edit_order">Edit Shopee purchase</string>
+    <string name="shopee_item_amount">Item amount</string>
+    <string name="shopee_item_name">Order item name</string>
+    <string name="shopee_subcategory">Sub-category</string>
+    <string name="shopee_reference">Shopee order reference (optional)</string>
+    <string name="shopee_use_remaining">Use remaining amount</string>
+    <string name="shopee_empty">No order items yet</string>
+    <string name="shopee_save_later">Save &amp; allocate later</string>
+    <string name="shopee_save_changes">Save changes</string>
+    <string name="shopee_voucher">Adjust the item amounts manually if this payment includes a shared voucher.</string>
+    <string name="shopee_remove_title">Remove order allocations?</string>
+    <string name="shopee_remove_message">The order items will be removed when you save. The payment amount will be kept.</string>
+    <string name="shopee_remove_item">Remove item</string>
+    <string name="shopee_details_required">Enter an item name and choose a sub-category.</string>
+    <string name="shopee_no_subcategories">Create a sub-category under this category in Categories to allocate items.</string>
+    <string name="shopee_enable_category">Use for combined Shopee orders</string>
+    <string name="shopee_archived_reference">Archive this category to preserve the Shopee orders that reference it.</string>
+    <string name="shopee_combined_order">Combined order</string>
+    <string name="shopee_pending_badge">Pending</string>
+    <string name="shopee_no_orders_allocated">0 orders allocated</string>
+    <plurals name="shopee_order_badge_count">
+        <item quantity="one">%d order</item>
+        <item quantity="other">%d orders</item>
+    </plurals>
+    <string name="shopee_expand">Expand order items</string>
+    <string name="shopee_collapse">Collapse order items</string>
+    <string name="shopee_queue">Pending allocation (%1$d)</string>
+    <string name="shopee_unallocated">Unallocated</string>
+    <string name="shopee_payments">Payments</string>
+    <string name="shopee_child_count">Order items</string>
+    <string name="shopee_orders_count">%1$d order items</string>
+    <string name="shopee_scope">Current wallet and period</string>
+    <string name="shopee_browse_items">View order items</string>
+    <string name="shopee_add_subcategory">Add sub-category</string>
+</resources>

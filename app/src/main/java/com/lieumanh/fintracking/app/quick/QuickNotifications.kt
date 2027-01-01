@@ -141,6 +141,7 @@ internal class QuickNotifications private constructor(private val context: Conte
             .setSmallIcon(R.drawable.ic_fintrack_notification)
             .setContentTitle(title)
             .setContentText(localized.getString(R.string.quick_choose_wallet))
+            .setSubText(localized.getString(R.string.quick_access))
             .setContentIntent(QuickTransactionIntents.pending(context))
             .setDeleteIntent(dismissIntent())
             .setCustomBigContentView(expanded(localized, content.wallets))
@@ -170,11 +171,18 @@ internal class QuickNotifications private constructor(private val context: Conte
                 addView(R.id.quick_notification_rows, RemoteViews(context.packageName, R.layout.notification_quick_wallet).apply {
                     setTextViewText(R.id.quick_wallet_name, wallet.name)
                     setImageViewResource(R.id.quick_wallet_icon, iconFor(wallet))
+                    if (wallet.type == "CASH") {
+                        setInt(R.id.quick_wallet_icon, "setBackgroundResource", R.drawable.quick_notification_cash_badge)
+                    }
                     setContentDescription(R.id.quick_wallet_row, localized.getString(R.string.quick_add_for_wallet, wallet.name))
                     setOnClickPendingIntent(R.id.quick_wallet_row, QuickTransactionIntents.pending(context, wallet.id))
                 })
             }
             val overflow = wallets.size > displayed.size
+            setTextViewText(R.id.quick_notification_hint, localized.getString(R.string.quick_add_hint))
+            setTextViewText(R.id.quick_notification_manage, localized.getString(R.string.quick_manage))
+            setOnClickPendingIntent(R.id.quick_notification_manage, QuickTransactionIntents.manage(context))
+            setViewVisibility(R.id.quick_notification_hint, if (overflow) View.GONE else View.VISIBLE)
             setViewVisibility(R.id.quick_overflow, if (overflow) View.VISIBLE else View.GONE)
             if (overflow) {
                 setTextViewText(R.id.quick_overflow, localized.getString(R.string.quick_more_wallets))

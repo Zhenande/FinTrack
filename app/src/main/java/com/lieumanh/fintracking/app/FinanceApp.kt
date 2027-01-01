@@ -12,6 +12,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,9 +26,9 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
@@ -51,6 +52,7 @@ import androidx.navigation.NavType
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lieumanh.fintracking.ui.review.AiReviewScreen
+import com.lieumanh.fintracking.ui.insights.InsightsScreen
 import androidx.navigation.navArgument
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -68,6 +70,7 @@ import com.lieumanh.fintracking.ui.theme.tr
 import com.lieumanh.fintracking.ui.transactions.TransactionDetails
 import com.lieumanh.fintracking.ui.transactions.TransactionForm
 import com.lieumanh.fintracking.ui.transactions.TransactionsScreen
+import com.lieumanh.fintracking.domain.CalendarPeriod
 import com.lieumanh.fintracking.domain.DateRange
 import com.lieumanh.fintracking.ui.transactions.ReportHistory
 import com.lieumanh.fintracking.ui.wallets.WalletForm
@@ -76,7 +79,7 @@ import java.time.LocalDate
 import com.lieumanh.fintracking.AppUiState
 import com.lieumanh.fintracking.MainViewModel
 
-private const val TRANSACTION_FORM = "form/{id}?quickWallet={quickWallet}"
+private const val TRANSACTION_FORM = "form/{id}?quickWallet={quickWallet}&orderItem={orderItem}"
 private const val DUPLICATE_FORM = "duplicate/{id}"
 private const val CATEGORY_RESULT = "createdCategory"
 
@@ -103,7 +106,8 @@ internal fun FinanceApp(
     aiReviewFactory: ViewModelProvider.Factory? = null,
     notifications: QuickNotifications? = null,
     quickRequest: QuickTransactionRequest? = null,
-    onQuickConsumed: () -> Unit = {}
+    onQuickConsumed: () -> Unit = {},
+    insightsFactory: ViewModelProvider.Factory? = null
 ) {
     val locale = appLocale()
     val nav = rememberNavController()
@@ -139,7 +143,7 @@ internal fun FinanceApp(
     val unavailable = tr(R.string.quick_wallet_unavailable)
     var draftRoute by remember { mutableStateOf<String?>(null) }
 
-    fun openQuick(request: QuickTransactionRequest, discardRoute: String? = null) {
+    fun openQuick(request: QuickTransactionRequest.Add, discardRoute: String? = null) {
         val wallet = quickWallets.firstOrNull { it.id == request.walletId }
         if (request.walletId != null && wallet == null) model.showMessage(unavailable)
         val destination = wallet?.let { "form/new?quickWallet=" + Uri.encode(it.id) } ?: "quickWallets"
@@ -154,7 +158,14 @@ internal fun FinanceApp(
 
     LaunchedEffect(quickRequest, state.ready, backStack) {
         val request = quickRequest ?: return@LaunchedEffect
-        if (!state.ready || backStack == null || draftRoute != null) return@LaunchedEffect
+        if (!state.ready || backStack == null) return@LaunchedEffect
+        if (request == QuickTransactionRequest.Manage) {
+            draftRoute = null
+            nav.navigate("quickSettings") { launchSingleTop = true }
+            onQuickConsumed()
+            return@LaunchedEffect
+        }
+        if (request !is QuickTransactionRequest.Add || draftRoute != null) return@LaunchedEffect
         if (route == TRANSACTION_FORM && request.walletId != null &&
             backStack?.arguments?.getString("quickWallet") == request.walletId) {
             onQuickConsumed()
@@ -178,16 +189,14 @@ internal fun FinanceApp(
                     Triple("more", Icons.Default.MoreHoriz, tr(R.string.app_more))
                 )
                 items.forEachIndexed { index, (destination, icon, label) ->
-                    if (index == 2) NavigationBarItem(
-                        selected = false,
-                        onClick = { nav.navigate("form/new") },
-                        icon = {
-                            Icon(Icons.Default.Add, contentDescription = tr(R.string.app_add_transaction),
-                                tint = MaterialTheme.colorScheme.primary)
-                        },
-                        label = { BottomBarLabel(tr(R.string.app_transaction)) },
-                        alwaysShowLabel = true
-                    )
+                    if (index == 2) Box(
+                        modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FilledIconButton(onClick = { nav.navigate("form/new") }, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Add, contentDescription = tr(R.string.app_add_transaction))
+                        }
+                    }
                     NavigationBarItem(
                         selected = route == destination,
                         onClick = { openBottom(destination) },
@@ -212,12 +221,16 @@ internal fun FinanceApp(
                     state.wallets, state.categories, state.transactions,
                     state.settings.lastWalletId, state.settings.currencyStyle,
                     state.settings.groupTransactionsByCategory, model::setTransactionGrouping,
-                    model::selectWallet, { nav.navigate("detail/$it") }
+                    model::selectWallet, { nav.navigate("detail/$it") },
+                    onOpenOrder = { id -> nav.navigate("form/" + Uri.encode(id)) },
+                    onOpenOrderItem = { id, item ->
+                        nav.navigate("form/" + Uri.encode(id) + "?orderItem=" + Uri.encode(item))
+                    }
                 )
             }
             composable(
-                "history/{type}/{start}/{end}?category={category}&wallet={wallet}",
-                arguments = listOf("category", "wallet").map { name ->
+                "history/{type}/{start}/{end}?category={category}&wallet={wallet}&period={period}",
+                arguments = listOf("category", "wallet", "period").map { name ->
                     navArgument(name) {
                         type = NavType.StringType
                         nullable = true
@@ -234,24 +247,44 @@ internal fun FinanceApp(
                     state.wallets, state.categories, state.transactions,
                     args.getString("wallet"), state.settings.currencyStyle,
                     false, {}, {}, { nav.navigate("detail/$it") },
-                    history = ReportHistory(range, requireNotNull(args.getString("type")), args.getString("category")),
-                    onBack = { nav.popBackStack() }
+                    history = ReportHistory(
+                        range, requireNotNull(args.getString("type")), args.getString("category"),
+                        CalendarPeriod.entries.firstOrNull { it.name == args.getString("period") } ?: CalendarPeriod.CUSTOM
+                    ),
+                    onOpenOrder = { id -> nav.navigate("form/" + Uri.encode(id)) },
+                    onOpenOrderItem = { id, item ->
+                        nav.navigate("form/" + Uri.encode(id) + "?orderItem=" + Uri.encode(item))
+                    },
+                    onBack = { nav.popBackStack() },
+                    onAddReportExpense = {
+                        val wallet = args.getString("wallet")
+                        nav.navigate(wallet?.let { "form/new?quickWallet=" + Uri.encode(it) } ?: "form/new")
+                    }
                 )
             }
             composable("reports") {
                 ReportsScreen(
                     state.wallets, state.categories, state.transactions,
                     state.settings.lastWalletId, state.settings.currencyStyle,
-                    model::selectWallet, { id, type, range, wallet ->
+                    model::selectWallet, { id, type, range, wallet, period ->
                         val query = listOfNotNull(
                             id?.let { "category=" + Uri.encode(it) },
-                            wallet?.let { "wallet=" + Uri.encode(it) }
+                            wallet?.let { "wallet=" + Uri.encode(it) },
+                            "period=" + period.name
                         ).joinToString("&")
                         val path = "history/$type/${range.start}/${range.endInclusive}"
-                        nav.navigate(if (query.isEmpty()) path else path + "?" + query)
+                        nav.navigate(path + "?" + query)
                     },
                     onExport = { reportExport.open(it, locale) },
-                    onAiReview = aiReviewFactory?.let { { nav.navigate("aiReview") } }
+                    onAiReview = aiReviewFactory?.let { { nav.navigate("aiReview") } },
+                    onInsights = insightsFactory?.let { { nav.navigate("insights") } }
+                )
+            }
+            composable("insights") {
+                if (insightsFactory != null) InsightsScreen(
+                    viewModel(factory = insightsFactory), state.settings.currencyStyle,
+                    onBack = { nav.popBackStack() },
+                    onEditTransaction = { id -> nav.navigate("form/" + Uri.encode(id)) }
                 )
             }
             composable("aiReview") {
@@ -287,7 +320,7 @@ internal fun FinanceApp(
                 )
             }
             composable("quickWallets") {
-                QuickWalletPicker(quickWallets) { openQuick(QuickTransactionRequest(it)) }
+                QuickWalletPicker(quickWallets) { openQuick(QuickTransactionRequest.Add(it)) }
             }
             composable("categories") {
                 CategoriesScreen(
@@ -296,7 +329,8 @@ internal fun FinanceApp(
                     { id -> nav.navigate("categoryForm/$id/EXPENSE") },
                     { model.saveCategory(it) }, model::moveCategory,
                     state.transactions, state.categorySetup, model::initializeCategories,
-                    model::reorderCategories, model::deleteCategory
+                    model::reorderCategories, model::deleteCategory,
+                    onBack = { nav.popBackStack() }
                 )
             }
             composable("archivedCategories") {
@@ -306,7 +340,8 @@ internal fun FinanceApp(
                     { id -> nav.navigate("categoryForm/$id/EXPENSE") },
                     { model.saveCategory(it) }, model::moveCategory,
                     state.transactions, state.categorySetup, model::initializeCategories,
-                    model::reorderCategories, model::deleteCategory
+                    model::reorderCategories, model::deleteCategory,
+                    onBack = { nav.popBackStack() }
                 )
             }
             composable("archivedWallets") {
@@ -327,10 +362,14 @@ internal fun FinanceApp(
                 )
             }
             composable(
-                "categoryForm/{id}/{type}?fromTransaction={fromTransaction}",
+                "categoryForm/{id}/{type}?fromTransaction={fromTransaction}&orderParent={orderParent}",
                 arguments = listOf(navArgument("fromTransaction") {
                     type = NavType.BoolType
                     defaultValue = false
+                }, navArgument("orderParent") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 })
             ) { entry ->
                 val category = state.categories.firstOrNull { it.id == entry.arguments?.getString("id") }
@@ -345,16 +384,20 @@ internal fun FinanceApp(
                             nav.popBackStack()
                         }, failed = failed)
                     },
-                    { nav.popBackStack() }, lockType = fromTransaction
+                    { nav.popBackStack() }, lockType = fromTransaction,
+                    initialParentId = entry.arguments?.getString("orderParent"),
+                    modifier = Modifier.consumeWindowInsets(padding)
                 )
             }
             composable(
                 TRANSACTION_FORM,
-                arguments = listOf(navArgument("quickWallet") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                })
+                arguments = listOf("quickWallet", "orderItem").map { name ->
+                    navArgument(name) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                }
             ) { entry ->
                 val row = state.transactions.firstOrNull { it.id == entry.arguments?.getString("id") }
                 val addedCategory by entry.savedStateHandle.getStateFlow<String?>(CATEGORY_RESULT, null)
@@ -373,7 +416,17 @@ internal fun FinanceApp(
                     modifier = Modifier.consumeWindowInsets(padding),
                     onAddCategory = { nav.navigate("categoryForm/new/$it?fromTransaction=true") },
                     addedCategoryId = addedCategory,
-                    onCategoryResultHandled = { entry.savedStateHandle.set<String?>(CATEGORY_RESULT, null) }
+                    onCategoryResultHandled = { entry.savedStateHandle.set<String?>(CATEGORY_RESULT, null) },
+                    onSaveRemovingAllocations = { transaction, failed ->
+                        model.saveTransactionRemovingAllocations(transaction, {
+                            model.selectWallet(transaction.sourceWalletId ?: transaction.destinationWalletId)
+                            nav.popBackStack()
+                        }, failed)
+                    },
+                    initialOrderItemId = entry.arguments?.getString("orderItem"),
+                    onAddOrderSubcategory = { id ->
+                        nav.navigate("categoryForm/new/EXPENSE?fromTransaction=true&orderParent=" + Uri.encode(id))
+                    }
                 )
             }
             composable(DUPLICATE_FORM) { entry ->
@@ -405,7 +458,7 @@ internal fun FinanceApp(
             }
         }
     }
-    if (quickRequest != null && draftRoute != null) {
+    if (quickRequest is QuickTransactionRequest.Add && draftRoute != null) {
         val keepEditing = {
             draftRoute = null
             onQuickConsumed()

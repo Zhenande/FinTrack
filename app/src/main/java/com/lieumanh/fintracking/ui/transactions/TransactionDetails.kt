@@ -69,6 +69,7 @@ import com.lieumanh.fintracking.ui.components.financeIcon
 import com.lieumanh.fintracking.ui.components.moneyMagnitude
 import com.lieumanh.fintracking.ui.formatting.categoryName
 import com.lieumanh.fintracking.ui.theme.FinTheme
+import com.lieumanh.fintracking.ui.theme.StitchTheme
 import com.lieumanh.fintracking.ui.theme.TransferBlue
 import com.lieumanh.fintracking.ui.theme.appLocale
 import com.lieumanh.fintracking.ui.theme.tr
@@ -94,7 +95,7 @@ internal fun TransactionDetails(
     val destination = wallets.firstOrNull { it.id == transaction.destinationWalletId }
     val isTransfer = transaction.type == LedgerType.TRANSFER
 
-    TransactionDetailsTheme {
+    StitchTheme {
         val colors = MaterialTheme.colorScheme
         BoxWithConstraints(
             modifier = modifier.fillMaxSize().background(colors.surface),

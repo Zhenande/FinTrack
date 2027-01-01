@@ -92,6 +92,20 @@ internal data class AiAnalysis(
                     category = report.categoryById[category?.parentId]
                     add(category?.id)
                     add(category?.name)
+                    row.combinedOrder?.let { order ->
+                        add("combined")
+                        add(order.items.size)
+                        order.items.forEach { item ->
+                            add(item.id)
+                            add(item.amount)
+                            add(item.subcategoryId)
+                            add(report.categoryById[item.subcategoryId]?.name)
+                            add(item.description)
+                            add(item.note)
+                            add(item.reference)
+                            add(item.expense)
+                        }
+                    }
                 }
             }
             return digest.digest().hex()

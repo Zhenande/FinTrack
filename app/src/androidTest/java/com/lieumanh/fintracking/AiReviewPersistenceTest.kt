@@ -7,6 +7,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.lieumanh.fintracking.data.local.AppDatabase
 import com.lieumanh.fintracking.data.local.MIGRATION_1_2
 import com.lieumanh.fintracking.data.local.MIGRATION_2_3
+import com.lieumanh.fintracking.data.local.MIGRATION_3_4
+import com.lieumanh.fintracking.data.local.MIGRATION_4_5
 import com.lieumanh.fintracking.data.repository.AppPreferences
 import com.lieumanh.fintracking.data.repository.BackupCodec
 import com.lieumanh.fintracking.data.repository.FinanceRepository
@@ -36,7 +38,7 @@ class AiReviewPersistenceTest {
         val originalSettings = preferences.settings.first()
         suspend fun <T> withDatabase(block: suspend (AppDatabase) -> T): T {
             val database = Room.databaseBuilder(context, AppDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
             return try { block(database) } finally { database.close() }
         }
         try {
@@ -57,7 +59,15 @@ class AiReviewPersistenceTest {
                 "a".repeat(64), Instant.parse("2027-01-01T00:00:00Z"), BigInteger.ZERO, BigInteger.valueOf(100))
             val backup = withDatabase { migrated ->
                 assertEquals("EXISTING", migrated.financeDao().readCategorySetup())
-                assertEquals("Original", migrated.financeDao().allTransactions().single().note)
+                val expense = migrated.financeDao().allTransactions().single()
+                assertEquals("Original", expense.note)
+                assertTrue(migrated.combinedOrderDao().orders().isEmpty())
+                assertTrue(migrated.combinedOrderDao().items().isEmpty())
+                assertEquals("food", expense.expense?.categoryId)
+                assertEquals("Dining", expense.expense?.categoryName)
+                assertNull(expense.expense?.nature)
+                assertNull(expense.expense?.recurrence)
+                assertNull(expense.expense?.intent)
                 assertEquals("Dining", migrated.financeDao().allCategories().single().name)
                 assertEquals(500L, migrated.financeDao().allWallets().single().initialBalance)
                 val reviews = AiReviewRepository(migrated)
@@ -88,7 +98,12 @@ class AiReviewPersistenceTest {
                 val history = reviews.history("total").first()
                 assertEquals(3, history.reviews.size)
                 assertEquals(2, history.reviews.map { it.manifest.month }.distinct().size)
-                val olderBackup = BackupCodec.decode(BackupCodec.encode(backup.copy(ai = null)))
+                val legacy = backup.copy(
+                    transactions = backup.transactions.map { it.copy(expense = null) },
+                    insightSettings = null
+                )
+                assertEquals(legacy, BackupCodec.decode(BackupCodec.encode(legacy)))
+                val olderBackup = BackupCodec.decode(BackupCodec.encode(legacy.copy(ai = null)))
                 assertNull(olderBackup.ai)
                 ledger.restore(olderBackup)
                 assertEquals(3, reviews.history("total").first().reviews.size)

@@ -128,7 +128,7 @@ class QuickNotificationLifecycleTest {
         }
         command("screencap -p /sdcard/fintrack-quick-settings.png")
         command("input keyevent 4")
-        compose.onNodeWithText("Global categories").performClick()
+        compose.onNodeWithText("Categories").performClick()
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodesWithText("QA Groceries").fetchSemanticsNodes().isNotEmpty()
         }
@@ -163,10 +163,20 @@ class QuickNotificationLifecycleTest {
                 val labels = descendants().mapNotNull { it.contentDescription?.toString() }
                 listOf("QA Cash", "QA Bank", "QA Card").all { "Add transaction for $it" in labels }
             }
+            awaitCondition("notification footer actions") {
+                val labels = descendants().filter { it.isClickable }.map { it.text?.toString() }
+                "More wallets" in labels && "Manage" in labels
+            }
             command("screencap -p /sdcard/fintrack-quick-shade.png")
+            val manage = descendants().first { it.text?.toString() == "Manage" && it.isClickable }
+            assertTrue(manage.performAction(AccessibilityNodeInfo.ACTION_CLICK))
         } finally {
             command("cmd statusbar collapse")
         }
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText("Enable Quick Transaction notification").fetchSemanticsNodes().isNotEmpty()
+        }
+        command("input keyevent 4")
     }
 
     private fun awaitCondition(description: String, check: () -> Boolean) {

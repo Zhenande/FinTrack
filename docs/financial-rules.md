@@ -1,5 +1,7 @@
 # Financial rules
 
+The [Financial Insights specification](financial-insights.md) defines the all-wallet analysis scope, expense snapshots, new budget and review records, and workbook rules.
+
 This page separates implemented behavior from proposed safeguards. REQUIREMENTS.md remains the product behavior baseline. All authoritative amounts are whole-number VND Long values; no floating-point authoritative money.
 
 ## Existing ledger semantics
@@ -19,6 +21,10 @@ This page separates implemented behavior from proposed safeguards. REQUIREMENTS.
 
 FinanceMath implements balance, effect, totalBalance, transaction filtering, period totals, and category aggregation. Repository writes calculate prospective balances with exact arithmetic before commit. Do not duplicate these rules in screens during migration.
 
+## Shopee allocation
+
+Combined Shopee purchases post one wallet expense. Child order items attribute the payment to sub-categories and retain their own classifications. The derived remainder continues to count toward the payment, period expenses, and the Shopee category budget. See [Shopee combined orders](shopee-combined-orders.md).
+
 ## Excel reports
 
 - The Reports screen exports a wallet and local calendar range through the Android document picker. The default workbook includes Summary, Transactions, Categories, Wallets, and Timeline. Transfer history is opt-in and uses a separate worksheet.
@@ -32,7 +38,7 @@ FinanceMath implements balance, effect, totalBalance, transaction filtering, per
 
 Income needs a destination wallet and income category; expense needs a source wallet and expense category. Transfer needs distinct source and destination wallets and no category. Amount must be positive. New transactions cannot use archived wallet/category references, including children of archived parents. Wallet/category edits preserve identity and applicable relationships. Room foreign keys restrict deletion of referenced wallets/categories. Multi-row Room writes use withTransaction.
 
-Backup JSON version 1 contains wallets, categories, transactions, and settings. Decode checks primitive types, version, unique IDs, valid relationships, settings, and arithmetic before restore. Restore replaces the ledger in a Room transaction and updates DataStore with compensating rollback on observed failure. Room and DataStore cannot guarantee one crash-atomic disk commit; an abrupt shutdown can leave preferences out of sync. Do not describe this as fully atomic.
+Backups contain wallets, categories, transactions, and settings. Version 4 additionally carries the Shopee order relationships and items. Decode checks primitive types, version, unique IDs, valid relationships, settings, and arithmetic before restore. Restore replaces the ledger in a Room transaction and updates DataStore with compensating rollback on observed failure. Room and DataStore cannot guarantee one crash-atomic disk commit; an abrupt shutdown can leave preferences out of sync. Do not describe this as fully atomic.
 
 ## Proposed safeguards, not current guarantees
 

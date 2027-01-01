@@ -2,6 +2,54 @@
 
 This file records changes made in this workspace. The application behavior described in `REQUIREMENTS.md` predates this log entry.
 
+## 2027-01-01 — Category detail reports
+
+- Added subcategory expense totals, percentages, and an interactive donut chart to category history.
+- Added transaction filtering by subcategory, including Uncategorized. Combined orders show the matching amount and original payment while filtered.
+
+## 2027-01-01 — Add Transaction keypad
+
+- Dismiss the amount keypad with Done or by tapping outside the amount field. Use the separate Save button to submit the transaction.
+
+## 2027-01-01 — Shared dropdown design
+
+- Adopted the Stitch dropdown style across selection and action menus. Wallet, category, and subcategory menus expand inline in Add Transaction.
+
+## 2027-01-01 — Transaction category picker
+
+- List only top-level categories in the Category picker. Choose a child under Sub-category for a regular transaction or in the order item editor for a combined Shopee order.
+
+## 2027-01-01 — Expanded Shopee transactions
+
+- Matched the combined transaction layout in Stitch with an order badge and full-width item rows inside the outlined history group. Added smaller category icons, dividers, and right-aligned item amounts.
+
+## 2027-01-01 — Numeric input
+
+- Remove leading zeros from typed and pasted numbers in calculator amounts, Insights, and AI review context. Positive whole-number fields ignore an initial zero. A single zero remains available where valid, including wallet opening balances and calculator operands.
+
+## 2027-01-01 — Shopee combined orders
+
+- Added Shopee sub-category allocation to expense entry, order item editing, expandable transaction history, and the Pending Allocation queue.
+- Added reconciled sub-category spending, budget consumption, classification attribution, and linked Excel worksheets.
+- Added non-destructive Room migration 4 → 5 and backup version 4. Versions 1–3 remain readable.
+
+## 2027-01-01 — Financial Insights and Spending Control
+
+- Added selective monthly budgets, recurring rules and overrides, optional expense classifications, and configurable financial groups.
+- Added monthly review notes and revision-aware completeness confirmation, deterministic spending analysis, and comparable historical trends.
+- Added an eleven-sheet Excel workbook, localized manual AI prompt, and Android share action.
+- Added Room migration 3 → 4 and backup version 3 with compatibility for versions 1 and 2.
+
+## 2027-01-01 — Categories redesign
+
+- Restyled Categories and Archived Categories with segmented Expense and Income tabs, a count badge, grouped rows, and a docked Add category button on the active list.
+- Redesigned the add and edit form with a live preview, parent dropdown, icon and color grids, and docked Save and Cancel buttons.
+
+## 2027-01-01 — Quick Transaction notification redesign
+
+- Restyled the expanded notification with the Stitch Quick access header, rounded wallet shortcuts, and green add buttons in light and dark modes.
+- Added a Manage link to Quick Transaction settings and kept the wallet picker available from the collapsed notification and the overflow footer.
+
 ## 2026-12-31 — Stitch launcher icon
 
 - Applied the Stitch wallet and rising-chart artwork to the standard, round, and themed Android launcher icons.
@@ -16,6 +64,31 @@ This file records changes made in this workspace. The application behavior descr
 - Added a debug-only empty-ledger seeder that preserves existing wallets, transactions, categories, and preferences without clearing or overwriting data.
 - Seeded the emulator app with four wallets and thirteen current and historical transactions across income, expense, and transfer flows.
 - Added Room instrumented coverage for one-time seeding and repeat-run idempotency.
+
+## 2027-01-01 — More redesign
+
+- Grouped the More screen into Manage, Preferences, and Local data with outlined icon rows and dividers.
+- Showed the current theme, language, and currency display inline and moved the installed version to the About row.
+
+## 2027-01-01 — Wallet redesign
+
+- Updated Wallets to follow Stitch with a prominent total balance, outlined wallet cards, a separate action row, and a full-width Add wallet button.
+- Adapted wallet balance and action placement for narrower layouts and larger text. Wallet cards retain their credit details and management actions.
+
+## 2027-01-01 — Reports redesign
+
+- Updated Reports to follow the Stitch layout with paired wallet and period selectors, a balance card, signed cash-flow totals, and card layouts for the trend and category charts.
+- Kept period and wallet navigation, chart interval inspection, category history, Excel export, and AI financial review available through the redesigned screen.
+
+## 2027-01-01 — Transactions list redesign
+
+- Updated Transactions to follow the Stitch layout, with outlined controls, a wallet card, date and category tabs, and grouped rows with signed amounts.
+- Centered the circular Add transaction action in the main navigation bar. Kept Total Wallet as the label for the existing wallet scope and used the app's light and dark theme tokens.
+
+## 2027-01-01 — Add Transaction redesign
+
+- Implemented the Stitch layout in Compose with a segmented type control, an amount card, grouped transaction fields, and a calculator dock with a Done action.
+- Moved category creation into the category menu and time selection into the date picker. The screen uses the app's light and dark themes and English and Vietnamese resources.
 
 ## 2026-12-31 — Bottom navigation labels
 

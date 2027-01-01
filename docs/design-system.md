@@ -5,9 +5,8 @@
 - ui/theme/FinTheme.kt defines light/dark Material 3 color schemes, three semantic colors, and language selection.
 - ui/components/FinanceComponents.kt provides FinanceIcon, MoneyText, SummaryCard, ChoiceField, EmptyMessage, category labels, and icon mapping.
 - ui/components/AmountTextField.kt and CalculatorKeyboard.kt provide inline grouping, the shared calculator keypad, and the scrollable form layout. Amount fields show the configured VND symbol or code. Supporting text is reserved for validation errors.
-- ui/components/AppDropdown.kt is the generic selection dropdown used by ChoiceField.
+- ui/components/AppDropdown.kt provides the shared option rows used by selection dropdowns and action menus. ChoiceField and WalletSelector delegate to it.
 - ui/components/PeriodPicker.kt provides DateRange, date buttons, a period picker, and its saver.
-- CategoriesScreen uses a separate action menu; it is an action menu rather than a selection dropdown.
 
 These components are the first place to look for reuse. There is currently no general AppButton, AppDialog, AppScaffold, AppTopBar, or AppBottomSheet; create one only after a concrete repeated need appears.
 
@@ -21,7 +20,7 @@ Use semantic MaterialTheme colors and accessible contrast in light/dark modes. T
 
 A shared component must be independent of wallet/category/transaction entities and accept data plus callbacks. Keep feature-specific cards, rows, and forms in their feature. Prefer composition over many flags. Extract a pattern when repeated behavior is genuinely compatible; do not create every proposed App* component in advance.
 
-AppDropdown behavior: anchor to its trigger, match trigger width by default, open downward when room permits, cap height to available space, scroll long menus internally, and respect boundaries, IME, and insets. Generic item types and supplied labels keep it feature-independent.
+AppDropdown opens inline in the Add Transaction details card, where only one list can be open at a time. Elsewhere, selection menus anchor to their triggers and match the trigger width. Anchored menus open downward when room permits and respect window and IME insets. Long menus scroll internally. Both presentations and the Categories action menu share rounded surfaces, row dividers, and optional icon badges. Selection rows also highlight and check the current choice. Generic item types and supplied labels keep it feature-independent.
 
 ## Layout conventions
 

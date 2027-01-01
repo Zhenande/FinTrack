@@ -3,6 +3,13 @@ package com.lieumanh.fintracking.data.repository
 import androidx.room.withTransaction
 import com.lieumanh.fintracking.data.review.AiBackup
 import com.lieumanh.fintracking.data.local.AppDatabase
+import com.lieumanh.fintracking.data.local.CombinedOrderEntity
+import com.lieumanh.fintracking.data.local.ShopeeOrderItemEntity
+import com.lieumanh.fintracking.data.mapper.withCombinedOrders
+import com.lieumanh.fintracking.domain.model.AllocationStatus
+import com.lieumanh.fintracking.domain.model.CombinedOrder
+import com.lieumanh.fintracking.domain.model.SHOPEE_CATEGORY_KEY
+import com.lieumanh.fintracking.domain.model.supportsCombinedOrders
 import com.lieumanh.fintracking.data.local.CategoryEntity
 import com.lieumanh.fintracking.data.local.CategorySetupEntity
 import com.lieumanh.fintracking.domain.model.CategorySetup
@@ -21,13 +28,23 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.UUID
 
+
+import com.lieumanh.fintracking.data.mapper.toColumns
+import com.lieumanh.fintracking.domain.insights.ExpenseClassification
+import com.lieumanh.fintracking.domain.insights.ExpenseSnapshot
+import com.lieumanh.fintracking.domain.insights.InsightSettings
+import com.lieumanh.fintracking.domain.insights.SpendingNature
+
 data class LedgerSnapshot(
     val wallets: List<WalletEntity>,
     val categories: List<CategoryEntity>,
     val transactions: List<TransactionEntity>,
     val settings: AppSettings,
     val ai: AiBackup? = null,
-    val categorySetup: CategorySetup? = null
+    val categorySetup: CategorySetup? = null,
+    val insightSettings: InsightSettings? = null,
+    val combinedOrders: List<CombinedOrderEntity> = emptyList(),
+    val orderItems: List<ShopeeOrderItemEntity> = emptyList()
 )
 
 class FinanceRepository(
@@ -38,6 +55,10 @@ class FinanceRepository(
     val wallets: Flow<List<WalletEntity>> = dao.wallets()
     val categories: Flow<List<CategoryEntity>> = dao.categories()
     val transactions: Flow<List<TransactionEntity>> = dao.transactions()
+    private val orders = database.combinedOrderDao()
+    internal val ledgerTransactions = database.invalidationTracker.createFlow(
+        "transactions", "combined_orders", "shopee_order_items"
+    ).map { database.withTransaction { dao.allTransactions().withCombinedOrders(orders) } }
     val settings: Flow<AppSettings> = preferences.settings
 
     val categorySetup = dao.categorySetup().map { it?.let(CategorySetup::valueOf) }
@@ -106,6 +127,7 @@ class FinanceRepository(
             DefaultCategory("groceries", "Groceries", LedgerType.EXPENSE, "cart", 0xFF65B987),
             DefaultCategory("transport", "Transportation", LedgerType.EXPENSE, "car", 0xFF6299D5),
             DefaultCategory("shopping", "Shopping", LedgerType.EXPENSE, "bag", 0xFFDC7F9A),
+            DefaultCategory(SHOPEE_CATEGORY_KEY, "Shopee", LedgerType.EXPENSE, "bag", 0xFFDC7F9A),
             DefaultCategory("housing", "Housing", LedgerType.EXPENSE, "home", 0xFF9D84CC),
             DefaultCategory("utilities", "Utilities", LedgerType.EXPENSE, "bolt", 0xFFE6B55C),
             DefaultCategory("health", "Healthcare", LedgerType.EXPENSE, "health", 0xFFE27C81),
@@ -153,6 +175,17 @@ class FinanceRepository(
             "Choose a top-level category of the same type"
         }
         val existing = all.firstOrNull { it.id == category.id }
+        if (category.systemKey == SHOPEE_CATEGORY_KEY || existing?.systemKey == SHOPEE_CATEGORY_KEY) {
+            require(category.toDomain().supportsCombinedOrders &&
+                all.none { it.id != category.id && it.systemKey == SHOPEE_CATEGORY_KEY }) {
+                "Choose one top-level expense category for combined Shopee orders"
+            }
+        }
+        if (existing != null && existing.parentId != category.parentId) {
+            require(orders.subcategoryReferences(category.id) == 0) {
+                "Archive a sub-category referenced by Shopee orders"
+            }
+        }
         if (existing != null && existing.type != category.type) {
             require(dao.allTransactions().none { it.categoryId == category.id }) {
                 "A category used by transactions cannot change type"
@@ -160,6 +193,7 @@ class FinanceRepository(
             require(all.none { it.parentId == category.id }) {
                 "Move subcategories before changing this category type"
             }
+            if (existing.type == LedgerType.EXPENSE) database.insightsDao().clearPolicy(category.id)
         }
         if (category.parentId != null) {
             require(all.none { it.parentId == category.id }) { "A parent category cannot become a subcategory" }
@@ -185,7 +219,11 @@ class FinanceRepository(
         }
     }
 
-    suspend fun saveTransaction(transaction: TransactionEntity) = database.withTransaction {
+    suspend fun saveTransaction(
+        transaction: TransactionEntity,
+        combinedOrder: CombinedOrder? = null,
+        confirmAllocationRemoval: Boolean = false
+    ) = database.withTransaction {
         val wallets = dao.allWallets()
         val categories = dao.allCategories()
         val transactions = dao.allTransactions()
@@ -207,12 +245,70 @@ class FinanceRepository(
                 "Restore the archived category before using it in a new transaction"
             }
         }
-        val updated = transaction.copy(updatedAt = System.currentTimeMillis())
+        val updated = transaction.copy(
+            updatedAt = System.currentTimeMillis(),
+            expense = if (transaction.type == LedgerType.EXPENSE) {
+                val category = categories.first { it.id == transaction.categoryId }
+                val policy = database.insightsDao().policy(category.id)
+                val group = policy?.groupId?.let { database.insightsDao().group(it) }
+                    ?.takeUnless { it.archived }
+                val oldSnapshot = existing?.takeIf { it.categoryId == category.id }?.expense?.toDomain()
+                val incoming = transaction.expense?.toDomain()?.classification
+                val classification = incoming ?: oldSnapshot?.classification ?: ExpenseClassification()
+                val nature = classification.nature ?: oldSnapshot?.classification?.nature
+                    ?: policy?.nature?.takeIf { oldSnapshot == null }?.let(SpendingNature::valueOf)
+                (oldSnapshot ?: ExpenseSnapshot(category.id, category.name, group?.id, group?.name))
+                    .copy(classification = classification.copy(nature = nature)).toColumns()
+            } else null
+        )
         val prospective = transactions.filterNot { it.id == transaction.id } + updated
         val prospectiveDomain = prospective.map { it.toDomain() }
         wallets.forEach { FinanceMath.balance(it.toDomain(), prospectiveDomain) }
         FinanceMath.totalBalance(wallets.map { it.toDomain() }, prospectiveDomain)
+        val previousItems = orders.itemsFor(updated.id).associateBy { it.id }
+        val newItems = if (combinedOrder != null) {
+            require(updated.type == LedgerType.EXPENSE &&
+                categories.firstOrNull { it.id == updated.categoryId }?.toDomain()?.supportsCombinedOrders == true)
+            require(combinedOrder.allocation(updated.amount).status != AllocationStatus.INVALID)
+            require(combinedOrder.items.map { it.id }.distinct().size == combinedOrder.items.size)
+            val paymentIds = prospective.mapTo(HashSet()) { it.id }
+            val categoriesById = categories.associateBy { it.id }
+            combinedOrder.items.mapIndexed { position, item ->
+                val sub = requireNotNull(categoriesById[item.subcategoryId])
+                val old = previousItems[item.id]?.takeIf { it.subcategoryId == sub.id }
+                require(sub.type == LedgerType.EXPENSE && sub.parentId == updated.categoryId &&
+                    (!sub.isArchived || old != null))
+                val currentParent = orders.parentOfItem(item.id)
+                require(item.id.isNotBlank() && (currentParent == null || currentParent == updated.id) &&
+                    item.id !in paymentIds && item.description.isNotBlank())
+                val policy = database.insightsDao().policy(sub.id)
+                val group = policy?.groupId?.let { database.insightsDao().group(it) }?.takeUnless { it.archived }
+                val snapshot = old?.expense?.toDomain()
+                    ?: ExpenseSnapshot(sub.id, sub.name, group?.id, group?.name)
+                val classification = item.expense?.classification ?: snapshot.classification
+                val nature = classification.nature ?: snapshot.classification.nature
+                    ?: policy?.nature?.takeIf { old == null }?.let(SpendingNature::valueOf)
+                ShopeeOrderItemEntity(
+                    item.id, updated.id, item.amount, sub.id, item.description.trim(), item.note,
+                    item.reference, position,
+                    snapshot.copy(classification = classification.copy(nature = nature)).toColumns()
+                )
+            }
+        } else {
+            require(previousItems.isEmpty() || confirmAllocationRemoval) {
+                "Confirm removal of order allocations"
+            }
+            emptyList()
+        }
+        require(orders.parentOfItem(updated.id) == null)
         dao.putTransaction(updated)
+        if (combinedOrder == null) {
+            orders.deleteOrder(updated.id)
+        } else {
+            orders.putOrders(listOf(CombinedOrderEntity(updated.id)))
+            orders.clearItems(updated.id)
+            orders.putItems(newItems)
+        }
     }
 
     suspend fun deleteTransaction(transaction: TransactionEntity) = database.withTransaction {
@@ -281,6 +377,10 @@ class FinanceRepository(
             val categories = dao.allCategories()
             val category = categories.firstOrNull { it.id == id } ?: return@withTransaction
             requireLedger(categories.none { it.parentId == id }, LedgerValidationReason.CATEGORY_HAS_CHILDREN)
+            require(orders.subcategoryReferences(id) == 0 &&
+                (category.systemKey != SHOPEE_CATEGORY_KEY || orders.orders().isEmpty())) {
+                "Archive a category referenced by Shopee orders"
+            }
             val count = dao.categoryTransactionCount(id)
             requireLedger(count == expectedTransactionCount, LedgerValidationReason.CATEGORY_DELETE_CHANGED)
             if (count > 0) {
@@ -313,9 +413,17 @@ class FinanceRepository(
     suspend fun snapshot(): LedgerSnapshot =
         database.withTransaction {
             val ai = database.aiReviewDao()
-            LedgerSnapshot(dao.allWallets(), dao.allCategories(), dao.allTransactions(),
+            val transactions = dao.allTransactions().sortedWith(
+                compareByDescending(TransactionEntity::transactionDate)
+                    .thenByDescending(TransactionEntity::createdAt)
+                    .thenBy(TransactionEntity::id)
+            )
+            LedgerSnapshot(dao.allWallets(), dao.allCategories(), transactions,
                 preferences.settings.first(), AiBackup(ai.allExports(), ai.allReviews()),
-                dao.readCategorySetup()?.let(CategorySetup::valueOf))
+                dao.readCategorySetup()?.let(CategorySetup::valueOf), database.insightsDao().readSettings(),
+                orders.orders().sortedBy { it.transactionId }, orders.items().sortedWith(
+                    compareBy(ShopeeOrderItemEntity::parentId, ShopeeOrderItemEntity::position)
+                ))
         }
 
     suspend fun restore(snapshot: LedgerSnapshot) {
@@ -323,6 +431,8 @@ class FinanceRepository(
         val previousSettings = preferences.settings.first()
         try {
             database.withTransaction {
+                val insights = database.insightsDao()
+                val oldPolicies = if (snapshot.insightSettings == null) insights.policies() else emptyList()
                 dao.clearTransactions()
                 dao.clearSubcategories()
                 dao.clearCategories()
@@ -331,7 +441,18 @@ class FinanceRepository(
                 dao.putCategories(snapshot.categories.sortedWith(
                     compareBy<CategoryEntity> { it.parentId != null }.thenBy { it.sortOrder }
                 ))
-                dao.putTransactions(snapshot.transactions)
+                val categories = snapshot.categories.associateBy { it.id }
+                dao.putTransactions(snapshot.transactions.map { row ->
+                    if (row.type != LedgerType.EXPENSE || row.expense != null) row
+                    else row.copy(expense = ExpenseSnapshot(
+                        categoryId = row.categoryId, categoryName = categories[row.categoryId]?.name
+                    ).toColumns())
+                })
+                orders.putOrders(snapshot.combinedOrders)
+                orders.putItems(snapshot.orderItems)
+                val restoredInsights = snapshot.insightSettings
+                if (restoredInsights != null) insights.replaceSettings(restoredInsights)
+                else insights.putPolicies(oldPolicies.filter { categories[it.categoryId]?.type == LedgerType.EXPENSE })
                 dao.putCategorySetup(CategorySetupEntity((snapshot.categorySetup ?: CategorySetup.EXISTING).name))
                 snapshot.ai?.let { backup ->
                     val ai = database.aiReviewDao()

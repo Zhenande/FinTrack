@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="quick_notification_row">#F1F5F0</color>
+    <color name="quick_notification_on_row">#181D1A</color>
+    <color name="quick_notification_cash_badge">#C6E7D6</color>
+    <color name="quick_notification_wallet_badge">#EBEFEA</color>
+    <color name="quick_notification_accent">#00543D</color>
+    <color name="quick_notification_on_accent">#FFFFFF</color>
+    <color name="quick_notification_divider">#BEC9C2</color>
+</resources>

@@ -54,11 +54,24 @@ val DateRangeSaver = Saver<DateRange, List<String>>(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatePickerButton(label: String, date: LocalDate, onDate: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, modifier = modifier) {
-        Icon(Icons.Default.CalendarMonth, contentDescription = null)
-        Text(label, modifier = Modifier.weight(1f, fill = false))
+    DatePickerField(date, onDate) { open ->
+        OutlinedButton(onClick = open, modifier = modifier) {
+            Icon(Icons.Default.CalendarMonth, contentDescription = null)
+            Text(label, modifier = Modifier.weight(1f, fill = false))
+        }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DatePickerField(
+    date: LocalDate,
+    onDate: (LocalDate) -> Unit,
+    extraContent: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+    trigger: @Composable (open: () -> Unit) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    trigger { open = true }
     if (open) {
         val locale = appLocale()
         val systemConfiguration = LocalConfiguration.current
@@ -90,7 +103,10 @@ fun DatePickerButton(label: String, date: LocalDate, onDate: (LocalDate) -> Unit
                     dismissButton = {
                         TextButton(onClick = { open = false }) { Text(tr(R.string.app_cancel)) }
                     }
-                ) { DatePicker(state = state) }
+                ) {
+                    DatePicker(state = state)
+                    extraContent?.invoke { open = false }
+                }
             }
         }
     }

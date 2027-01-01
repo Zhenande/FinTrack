@@ -55,6 +55,9 @@
     <string name="app_bars_by_day_or_month" formatted="false">Cột theo ngày hoặc tháng</string>
     <string name="app_global_categories" formatted="false">Danh mục chung</string>
     <string name="app_archived_wallets" formatted="false">Ví đã lưu trữ</string>
+    <string name="wallet_total_balance">Tổng số dư</string>
+    <string name="wallet_open_transactions">Xem giao dịch</string>
+    <string name="wallet_named_action">%1$s, %2$s</string>
     <string name="app_preferences" formatted="false">Tùy chọn</string>
     <string name="app_theme" formatted="false">Giao diện</string>
     <string name="app_light" formatted="false">Sáng</string>
@@ -66,8 +69,9 @@
     <string name="app_backup_data" formatted="false">Sao lưu dữ liệu</string>
     <string name="app_restore_data" formatted="false">Khôi phục dữ liệu</string>
     <string name="app_about_fintracking" formatted="false">Giới thiệu FinTracking</string>
-    <string name="app_offline_personal_finance_version_1_0" formatted="false">Quản lý chi tiêu ngoại tuyến • phiên bản 1.0</string>
-    <string name="app_version_1_0_your_wallets_categories_and_transactions_sta" formatted="false">Phiên bản 1.0. Ví, danh mục và giao dịch chỉ nằm trên thiết bị này trừ khi bạn xuất bản sao lưu cục bộ.</string>
+    <string name="more_manage">Quản lý</string>
+    <string name="more_version_label">Phiên bản %1$s</string>
+    <string name="more_about_local_data">Ví, danh mục và giao dịch chỉ nằm trên thiết bị này trừ khi bạn xuất bản sao lưu cục bộ.</string>
     <string name="app_close" formatted="false">Đóng</string>
     <string name="app_current_balance" formatted="false">Số dư hiện tại</string>
     <string name="app_search_note_category_or_wallet" formatted="false">Tìm ghi chú, danh mục hoặc ví</string>
@@ -174,4 +178,7 @@
     <plurals name="app_transaction_count">
         <item quantity="other">%d giao dịch</item>
     </plurals>
+    <string name="app_date">Ngày</string>
+    <string name="app_today">Hôm nay</string>
+    <string name="app_select_category">Chọn danh mục</string>
 </resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_report_title">Category report</string>
+    <string name="category_report_total_expense">Total expense</string>
+    <string name="category_report_breakdown">Sub-category breakdown</string>
+    <string name="category_report_filtered_by">Filtered by: %1$s</string>
+    <string name="category_report_clear">Clear filter</string>
+    <string name="category_report_matching_amount">Matching expense: %1$s</string>
+    <string name="category_report_full_order_amount">Full order: %1$s</string>
+    <string name="category_report_empty">No transactions in %1$s</string>
+    <string name="category_report_empty_hint">This category has no expenses for this period. Try another period or add an expense.</string>
+    <string name="category_report_view_period">View %1$s</string>
+    <string name="category_report_add_expense">Add expense</string>
+    <plurals name="category_report_transactions">
+        <item quantity="one">%d transaction</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
+    <plurals name="category_report_subcategories">
+        <item quantity="one">%d sub-category</item>
+        <item quantity="other">%d sub-categories</item>
+    </plurals>
+</resources>

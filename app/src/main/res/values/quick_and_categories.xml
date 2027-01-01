@@ -3,7 +3,6 @@
     <string name="category_setup_title">Choose how to start your categories</string>
     <string name="category_setup_suggested">Create suggested categories</string>
     <string name="category_setup_empty">Start with an empty list</string>
-    <string name="category_drag_handle">Touch and hold to reorder. Use the actions menu to move up or down.</string>
     <string name="category_delete_title">Delete %1$s?</string>
     <string name="category_delete_count">Affected transactions: %1$d</string>
     <string name="category_delete_unused">This category will be permanently removed.</string>
@@ -14,6 +13,7 @@
     <string name="category_delete_reassign">Reassign and delete</string>
     <string name="category_delete_reassign_explanation">These transactions will use the replacement category in history and reports. Amounts, dates, wallets, and notes will be kept.</string>
     <string name="category_empty_transaction">Create a category to save this type of transaction.</string>
+    <string name="category_no_subcategory">No sub-category</string>
     <string name="quick_title">Quick Transaction</string>
     <string name="quick_channel_description">Silent shortcuts for adding transactions to selected wallets.</string>
     <string name="quick_enable">Enable Quick Transaction notification</string>
@@ -36,5 +36,56 @@
     <string name="quick_draft_message">Opening the shortcut will discard the unsaved transaction form.</string>
     <string name="quick_keep_draft">Keep editing</string>
     <string name="quick_discard_draft">Discard and open</string>
-    <string name="quick_plus" translatable="false">+</string>
+    <string name="quick_access">Quick access</string>
+    <string name="quick_add_hint">Tap + to log in one step</string>
+    <string name="quick_manage">Manage</string>
+    <string name="category_setup_description">Load FinTracking presets or start with an empty category list.</string>
+    <string name="category_no_archived_hint">Archived categories appear here.</string>
+    <string name="category_count_number">%1$d</string>
+    <string name="category_top_level">Top-level category</string>
+    <string name="category_subcategory_of">Subcategory of %1$s</string>
+    <string name="category_edit_named">Edit %1$s</string>
+    <string name="category_actions_named">Actions for %1$s</string>
+    <string name="category_type_label">Type</string>
+    <string name="category_name_example">e.g. Coffee &amp; snacks</string>
+    <string name="category_no_parent">None (Top-level)</string>
+    <string name="category_more_icons">More icons</string>
+    <string name="category_fewer_icons">Fewer icons</string>
+    <string name="category_more_colors">More colors</string>
+    <string name="category_fewer_colors">Fewer colors</string>
+    <string name="category_icon_dining">Dining</string>
+    <string name="category_icon_cart">Shopping cart</string>
+    <string name="category_icon_car">Car</string>
+    <string name="category_icon_bag">Shopping bag</string>
+    <string name="category_icon_home">Home</string>
+    <string name="category_icon_utilities">Utilities</string>
+    <string name="category_icon_payments">Payments</string>
+    <string name="category_icon_savings">Savings</string>
+    <string name="category_icon_health">Health</string>
+    <string name="category_icon_movie">Movies</string>
+    <string name="category_icon_school">Education</string>
+    <string name="category_icon_pet">Pets</string>
+    <string name="category_icon_work">Work</string>
+    <string name="category_icon_gift">Gift</string>
+    <string name="category_icon_bank">Bank</string>
+    <string name="category_icon_other">Other</string>
+    <string name="category_color_emerald">Emerald</string>
+    <string name="category_color_forest">Forest green</string>
+    <string name="category_color_sage">Sage green</string>
+    <string name="category_color_terracotta">Terracotta</string>
+    <string name="category_color_crimson">Crimson</string>
+    <string name="category_color_orange">Orange</string>
+    <string name="category_color_green">Green</string>
+    <string name="category_color_blue">Blue</string>
+    <string name="category_color_pink">Pink</string>
+    <string name="category_color_purple">Purple</string>
+    <string name="category_color_custom">Current custom color</string>
+    <plurals name="category_count">
+        <item quantity="one">%d category</item>
+        <item quantity="other">%d categories</item>
+    </plurals>
+    <plurals name="category_subcategory_count">
+        <item quantity="one">%d subcategory</item>
+        <item quantity="other">%d subcategories</item>
+    </plurals>
 </resources>

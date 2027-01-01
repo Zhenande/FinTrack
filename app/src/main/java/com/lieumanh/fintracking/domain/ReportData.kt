@@ -34,7 +34,8 @@ data class ReportData(
     val totals: ExactTotals = ExactTotals(),
     val expenses: List<ReportSlice> = emptyList(),
     val income: List<ReportSlice> = emptyList(),
-    val trend: ReportTrend = ReportTrend()
+    val trend: ReportTrend = ReportTrend(),
+    val shopee: ShopeeSpending? = null
 ) {
     companion object {
         fun calculate(
@@ -49,7 +50,8 @@ data class ReportData(
                 totals,
                 categorySlices(rows, categories, LedgerType.EXPENSE, totals.expense),
                 categorySlices(rows, categories, LedgerType.INCOME, totals.income),
-                aggregateTrend(rows, range, period, zone)
+                aggregateTrend(rows, range, period, zone),
+                summarizeShopee(rows, categories)
             )
         }
 

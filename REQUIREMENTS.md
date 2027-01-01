@@ -33,15 +33,23 @@ This document records the behavior implemented in the source as of 2026-12-28. I
 - Show transaction history with wallet, date range, type, category, and text filters. Date ranges include the start and exclude the day after the end.
 - Use current ledger rows to calculate balances and reports, so edits and deletions affect derived figures.
 
+## Shopee combined orders
+
+- A configured Shopee expense supports one wallet payment with pending, partial, or complete item allocations.
+- Order items inherit the payment scope and contribute to sub-category reporting without posting additional debits. The pending queue follows the current wallet and date filters.
+- See [Shopee combined orders](docs/shopee-combined-orders.md) for category setup, allocation behavior, and export rules.
+
 ## Reports
 
 - Show period income, expense, net cash flow, category breakdown, and income-versus-expense trend.
 - Support current month, previous month, current year, and custom periods; permit filtering by a selected wallet.
-- Group subcategory amounts under their parent category in the breakdown. Category rows open matching transaction history.
+- Group subcategory amounts under their parent category in the breakdown. Category rows open matching transaction history with the report's wallet, period, and type.
+- An expense category report shows the category total and payment count. When there is spending assigned to a subcategory, a chart and breakdown show the exact expense by subcategory and any Uncategorized amount.
+- Selecting a chart segment or breakdown row filters the date-grouped history. The original chart, total, and count stay visible. A filtered combined order shows its matching expense and full payment amount, and still opens the original transaction.
 
 ## Local backup and restore
 
-- Export a JSON backup through the Android document picker. The current backup format has version 1 and contains wallets, categories, transactions, and settings.
+- Export a JSON backup through the Android document picker. The backup supports versions 1–4. Version 4 stores Shopee combined payments and their linked order items.
 - Validate backup version, unique IDs, entity relationships, transaction rules, and settings before replacing local data.
 - Require confirmation before restore. Restore replaces the local ledger and settings; it is not an incremental merge.
 
@@ -49,4 +57,9 @@ This document records the behavior implemented in the source as of 2026-12-28. I
 
 - Keep the single `:app` module and existing Compose, Room, DataStore, and ViewModel architecture unless a future request calls for a change.
 - Preserve the ledger rules above and the existing English and Vietnamese UI when changing affected behavior.
-- Use the existing Room schema and migrations for future database changes; the current database is version 1.
+- Use the existing Room schema and migrations for future database changes; the current database is version 5.
+
+
+## Financial Insights and Spending Control
+
+Reports links to all-wallet Financial Insights. It supports optional monthly category budgets, historical spending classifications and financial groups, monthly review and confirmation, and a local workbook and prompt for manual AI analysis. See [Financial Insights](docs/financial-insights.md) for calculation rules, compatibility, and workflow.

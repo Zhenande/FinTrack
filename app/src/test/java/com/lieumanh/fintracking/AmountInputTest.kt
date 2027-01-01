@@ -4,6 +4,7 @@ import com.lieumanh.fintracking.domain.ArithmeticExpressionEvaluator
 import com.lieumanh.fintracking.domain.CalculationResult
 import com.lieumanh.fintracking.domain.CalculationResult.Error
 import com.lieumanh.fintracking.ui.formatting.AmountFormatter
+import com.lieumanh.fintracking.ui.formatting.normalizeWholeNumberInput
 import java.math.BigDecimal
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -38,6 +39,16 @@ class AmountInputTest {
         val arabic = AmountFormatter(Locale.forLanguageTag("ar-EG"))
         assertEquals("١٬٢٥٠٫٥٠", arabic.format("1250.50"))
         assertEquals("1250.50", arabic.normalize("١٬٢٥٠٫٥٠"))
+    }
+
+    @Test fun wholeNumberInputDropsLeadingZerosAndKeepsAnAllowedZero() {
+        assertEquals("1200", "0001200".normalizeWholeNumberInput(allowZero = false))
+        assertEquals("12", "+0012".normalizeWholeNumberInput(allowZero = false))
+        assertEquals("12", "٠٠12".normalizeWholeNumberInput(allowZero = false))
+        assertEquals("", "00".normalizeWholeNumberInput(allowZero = false))
+        assertEquals("0", "00".normalizeWholeNumberInput(allowZero = true))
+        assertEquals("", "".normalizeWholeNumberInput(allowZero = true))
+        assertEquals("-001", "-001".normalizeWholeNumberInput(allowZero = false))
     }
 
     @Test fun evaluatesAllOperatorsAndUsesStandardPrecedence() {

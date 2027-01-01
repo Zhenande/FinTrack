@@ -1,4 +1,4 @@
-package com.lieumanh.fintracking.ui.transactions
+package com.lieumanh.fintracking.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -13,7 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.lieumanh.fintracking.R
 
-private val lightDetailsColors = lightColorScheme(
+private val lightStitchColors = lightColorScheme(
     surface = Color(0xFFF7FAF6),
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color(0xFFF1F5F0),
@@ -30,7 +30,7 @@ private val lightDetailsColors = lightColorScheme(
     outlineVariant = Color(0xFFBEC9C2),
 )
 
-private val darkDetailsColors = darkColorScheme(
+private val darkStitchColors = darkColorScheme(
     surface = Color(0xFF101412),
     surfaceContainerLowest = Color(0xFF0B0F0D),
     surfaceContainerLow = Color(0xFF181D1A),
@@ -58,11 +58,11 @@ private val bodyFont = FontFamily(
 )
 
 @Composable
-internal fun TransactionDetailsTheme(content: @Composable () -> Unit) {
+internal fun StitchTheme(content: @Composable () -> Unit) {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val typography = MaterialTheme.typography
     MaterialTheme(
-        colorScheme = if (isDark) darkDetailsColors else lightDetailsColors,
+        colorScheme = if (isDark) darkStitchColors else lightStitchColors,
         typography = typography.copy(
             titleLarge = typography.titleLarge.copy(
                 fontFamily = displayFont, fontWeight = FontWeight.SemiBold,

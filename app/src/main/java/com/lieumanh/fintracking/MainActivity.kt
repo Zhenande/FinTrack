@@ -24,10 +24,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        quickRequest.value = if (savedInstanceState == null) QuickTransactionIntents.read(intent)
-            else if (savedInstanceState.getBoolean("quickPending")) {
-                QuickTransactionRequest(savedInstanceState.getString("quickWallet"))
-            } else null
+        quickRequest.value = when {
+            savedInstanceState == null -> QuickTransactionIntents.read(intent)
+            savedInstanceState.getBoolean("quickManage") -> QuickTransactionRequest.Manage
+            savedInstanceState.getBoolean("quickPending") ->
+                QuickTransactionRequest.Add(savedInstanceState.getString("quickWallet"))
+            else -> null
+        }
         notifications.start()
         val container = AppContainer(application)
         setContent {
@@ -37,7 +40,8 @@ class MainActivity : ComponentActivity() {
             FinTheme(state.settings) {
                 FinanceApp(
                     state, model, reportExport, container.aiReviewViewModelFactory,
-                    notifications, quickRequest.value, { quickRequest.value = null }
+                    notifications, quickRequest.value, { quickRequest.value = null },
+                    insightsFactory = container.insightsViewModelFactory
                 )
             }
         }
@@ -55,9 +59,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        quickRequest.value?.let {
-            outState.putBoolean("quickPending", true)
-            outState.putString("quickWallet", it.walletId)
+        when (val request = quickRequest.value) {
+            is QuickTransactionRequest.Add -> {
+                outState.putBoolean("quickPending", true)
+                outState.putString("quickWallet", request.walletId)
+            }
+            QuickTransactionRequest.Manage -> outState.putBoolean("quickManage", true)
+            null -> Unit
         }
     }
 }

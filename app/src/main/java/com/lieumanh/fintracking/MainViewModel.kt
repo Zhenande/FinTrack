@@ -86,6 +86,9 @@ class MainViewModel(
     fun saveTransaction(transaction: Transaction, done: () -> Unit = {}, failed: () -> Unit = {}) =
         execute(done, failed) { ledger.saveTransaction(transaction) }
 
+    fun saveTransactionRemovingAllocations(transaction: Transaction, done: () -> Unit, failed: () -> Unit) =
+        execute(done, failed) { ledger.saveTransactionRemovingAllocations(transaction) }
+
     fun deleteTransaction(transaction: Transaction, done: () -> Unit = {}) =
         execute(done) { ledger.deleteTransaction(transaction) }
 
@@ -134,6 +137,9 @@ class MainViewModel(
                 "Hãy khôi phục ví đã lưu trữ trước khi dùng cho giao dịch mới"
             "Restore the archived category before using it in a new transaction" ->
                 "Hãy khôi phục danh mục đã lưu trữ trước khi dùng cho giao dịch mới"
+            "Archive a category referenced by Shopee orders",
+            "Archive a sub-category referenced by Shopee orders" ->
+                application.getString(R.string.shopee_archived_reference)
             "Unsupported backup version" -> "Phiên bản sao lưu không được hỗ trợ"
             else -> when (error) {
                 is org.json.JSONException -> "Tệp sao lưu không hợp lệ hoặc bị hỏng"

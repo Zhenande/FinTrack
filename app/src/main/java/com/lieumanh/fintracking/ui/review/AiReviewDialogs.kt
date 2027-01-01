@@ -35,6 +35,7 @@ import com.lieumanh.fintracking.data.review.ReviewPreview
 import com.lieumanh.fintracking.domain.ExactTotals
 import com.lieumanh.fintracking.domain.review.AiExportOptions
 import com.lieumanh.fintracking.ui.components.ChoiceField
+import com.lieumanh.fintracking.ui.formatting.normalizeWholeNumberInput
 import com.lieumanh.fintracking.ui.theme.tr
 
 @Composable
@@ -62,7 +63,10 @@ internal fun ExportOptionsDialog(
                     contextFields.forEach { field ->
                         OutlinedTextField(
                             value = options.context[field.key].orEmpty(),
-                            onValueChange = { onOptions(options.copy(context = options.context + (field.key to it.take(4000)))) },
+                            onValueChange = { input ->
+                                val value = if (field.numeric) input.trim().normalizeWholeNumberInput(field.allowZero) else input
+                                onOptions(options.copy(context = options.context + (field.key to value.take(4000))))
+                            },
                             label = { Text(tr(field.label)) }, modifier = Modifier.fillMaxWidth(),
                             enabled = enabled, maxLines = if (field.numeric) 1 else 4,
                             keyboardOptions = KeyboardOptions(keyboardType =
@@ -161,11 +165,16 @@ private fun ReviewToggle(label: Int, checked: Boolean, change: (Boolean) -> Unit
     }
 }
 
-private data class ContextField(val key: String, val label: Int, val numeric: Boolean = false)
+private data class ContextField(
+    val key: String,
+    val label: Int,
+    val numeric: Boolean = false,
+    val allowZero: Boolean = true,
+)
 private val contextFields = listOf(
     ContextField("monthly_savings_target_vnd", R.string.ai_savings_target, true),
     ContextField("monthly_spending_target_vnd", R.string.ai_spending_target, true),
-    ContextField("household_size", R.string.ai_household, true),
+    ContextField("household_size", R.string.ai_household, numeric = true, allowZero = false),
     ContextField("fixed_recurring_expenses_vnd", R.string.ai_recurring, true),
     ContextField("financial_goals", R.string.ai_goals),
     ContextField("essential_categories", R.string.ai_essential),

@@ -26,8 +26,10 @@ import androidx.compose.material.icons.filled.LocalDining
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Paid
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -62,6 +64,8 @@ fun financeIcon(name: String, fallback: ImageVector = Icons.Default.MoreHoriz): 
     "school" -> Icons.Default.School
     "pet" -> Icons.Default.Pets
     "work" -> Icons.Default.Paid
+    "payments" -> Icons.Default.Payments
+    "savings" -> Icons.Default.Savings
     "gift" -> Icons.Default.Celebration
     "bank" -> Icons.Default.AccountBalance
     "credit" -> Icons.Default.CreditCard

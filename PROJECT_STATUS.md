@@ -1,6 +1,94 @@
 # Project status
 
-Updated: 2026-12-31
+Updated: 2027-01-01
+
+## Category detail reports
+
+- Expense category history shows the inherited wallet and period, the total expense and payment count, and a selectable subcategory breakdown when there is assigned spending. Categories with only Uncategorized spending keep their date-grouped history without a chart.
+- The report uses the existing ledger snapshot and Shopee expense attribution. Stored item amounts and the unallocated remainder reconcile to each payment. A filtered combined payment shows its matching amount and original total, with matching items available on expansion. Existing Room schema, backup format, and reporting rules support the feature.
+- Debug assembly and lint, all 71 JVM tests, and all 25 selected instrumented tests passed. The isolated API 37 Pixel 7 Pro run covered the report route, chart and row selection, clear and toggle actions, combined-order details and expansion, empty periods, and ledger regressions. Five English light-mode PNGs were captured under `app/build/outputs/connected_android_test_additional_output`. Device verification for the new report was limited to that emulator and configuration. TalkBack and physical-device checks remain open.
+
+## Add Transaction keypad
+
+- Done and taps outside the amount field dismiss the keypad and keep the draft. The separate Save action is available with the keypad open or closed.
+- Debug assembly, Android lint, all 66 JVM tests, and all 11 selected UI tests passed on the isolated API 37 emulator. The regression verified that tapping the category selector closes the keypad and opens the selector, that Done leaves the draft open, and that Save submits the exact amount.
+
+## Shared dropdown design
+
+- Add Transaction expands wallet, category, and subcategory lists inside the details card. Anchored selectors and the Categories action menu share the same rounded surface, dividers, and icon badges. Selection rows show a checkmark and use the app palette.
+- Debug assembly, Android lint, and all 66 JVM tests passed. The isolated API 37 rollout passed 16 UI tests. Six focused checks passed after refining the layout, and the final palette passed the inline category and anchored wallet checks. The emulator capture was compared with Stitch.
+
+## Transaction category picker
+
+- The Category picker shows top-level choices. Categories with eligible children show a separate optional Sub-category picker. A regular transaction keeps its selected subcategory, and combined Shopee orders select subcategories per order item.
+- Debug assembly, Android lint, all 66 JVM tests, and all four Shopee UI tests passed on the isolated API 37 emulator. The device tests verified separate category and subcategory menus, saving a regular expense with its selected subcategory, and hiding the standalone picker when Combine order is enabled.
+
+## Numeric input
+
+- Calculator amounts, Insights fields, and numeric AI review context normalize leading zeros during entry. Positive whole-number fields ignore an initial zero. A zero opening balance, a zero threshold, and zero calculator operands are still valid inputs where allowed by the form or expression.
+- Debug assembly, lint, all 66 JVM tests, and all 11 selected tests on the isolated API 37 emulator passed. The device regressions cover the keypad, formatted text replacement, selection deletion, localized decimals, and a zero opening balance. Insights and Shopee UI smoke tests also passed.
+
+## Shopee combined orders
+
+- Expanded transaction history keeps the payment and item rows inside the same outlined group. The payment shows a localized order count or allocation status. Item details use smaller category icons, row dividers, and aligned amounts.
+- Debug assembly, lint, all 66 JVM tests, and the three Shopee UI tests passed on the isolated API 37 emulator. The history test checked adjoining card edges, expansion and collapse, opening an item, and the pending queue. The English light-mode screenshot was compared with Stitch.
+
+- The transaction form offers Combine order for the configured Shopee expense category. Users can manage sub-categories in Categories, edit or reorder allocations, and return to incomplete payments through the scoped Pending Allocation queue.
+- A payment remains the only ledger posting. Reports, category and sub-category budgets, Financial Insights, and the linked Excel worksheets use exact allocations and a derived unallocated remainder. The regression verifies that a 700,000 VND payment split into 350,000, 200,000, and 150,000 VND still posts exactly 700,000 VND.
+- Room migration 4 → 5 adds order and item tables and preserves existing ledger rows. Version 5 is exported. Backup version 4 carries orders and continues to read versions 1–3. See [Shopee combined orders](docs/shopee-combined-orders.md).
+- Debug assembly, lint, all 65 JVM tests, and 35 tests on the isolated API 37 emulator passed. The runner skipped one test. The first full emulator run stopped during the existing search and filter test with a native RenderThread crash. The complete retry passed.
+- The isolated tests captured the add expense, add item, edit expense, expanded history, and allocation queue screens in English light mode. Shopee-specific TalkBack and physical-device checks remain open.
+
+## Financial Insights and Spending Control
+
+- Reports opens Financial Insights for selective category budgets, optional transaction classifications, financial groups, historical comparison, and monthly review confirmations. The all-wallet Insights scope includes archived wallets and excludes internal transfers from cash flow and spending.
+- Room migration 3 → 4 adds expense snapshots, group and category policy records, effective-dated budget rules, monthly reviews, and the small-transaction threshold. The exported v4 schema and backup version 3 include the new data. Versions 1 and 2 remain readable.
+- The local eleven-sheet workbook uses FINTRACK-FINANCIAL-ANALYSIS-1.0 and the existing XLSX writer. The prompt can be copied in English or Vietnamese, and exported workbooks can be shared through Android.
+- Debug assembly, Android lint, and all 60 JVM tests passed. All 20 selected API 37 emulator tests passed on the isolated application ID, including the v1-to-v4 migration, v1 and v2 backup compatibility, v3 backup and restore, category changes, Insights overview and budget UI, and existing report navigation. The focused screenshot run passed and produced English light-mode overview and budget PNGs under the connected Android test additional output directory, using an in-memory ledger fixture.
+- The ledger cannot reliably identify actual savings, linked refunds, reimbursements, or financing movements entered as ordinary income or expenses. See [Financial Insights](docs/financial-insights.md) for the reporting policy and formulas.
+
+## Categories redesign
+
+- Categories and Archived Categories follow the Stitch layout with Expense and Income tabs, a count for the selected list, and grouped rows that show parent and child relationships. The setup card appears before the starter choice is made. The edit chevron opens the form, the row body supports drag reordering, and the action menu provides move, archive, restore, and delete actions.
+- The shared add and edit form shows a live preview, parent dropdown, and icon and color grids. The additional choices include the original palette. Cancel and Save stay visible while the form scrolls. The transaction form continues to preselect the newly created category.
+- Debug assembly and lint, both isolated APK builds, and all 53 JVM tests passed. Both focused API 37 emulator tests passed, covering long-press reorder, the edit action, blank-name validation, the live parent preview, and submission of the chosen parent, icon, and color.
+- Android Studio rendered both screens at 390 dp in English light mode and the new-category form at 360 dp in Vietnamese dark mode with 1.6× text. TalkBack and physical-device verification remain open.
+
+## Quick Transaction notification redesign
+
+- The expanded notification follows the Stitch card with a Quick access label, rounded wallet rows, icon badges, and green add buttons. Manage opens Quick Transaction settings directly. The footer shows More wallets when shortcuts overflow and an add hint otherwise. Android controls the header icon, expand control, and shade styling.
+- Debug assembly and lint, both isolated APK builds, and all 53 JVM tests passed. The notification lifecycle and shortcut navigation tests passed on the isolated API 37 emulator. The lifecycle test checked that all three wallet shortcuts and both footer actions were visible, then tapped Manage to verify its destination. It passed in light mode and again in dark mode at 1.6× text.
+- The isolated emulator displayed a generic system header icon. Vietnamese shade rendering, TalkBack, and other Android versions remain unverified.
+
+## More redesign
+
+- More follows the Stitch layout with rounded sections for Manage, Preferences, and Local data. The preference rows show the current choices and open the existing dropdowns. About displays the installed app version.
+- Debug assembly and lint, both isolated APK builds, and all 53 JVM tests passed. Android Studio rendered More at 390 dp and 840 dp in English light mode, and at 360 dp in Vietnamese dark mode with 1.6× text.
+- On the isolated Pixel 7 Pro emulator build, the management links opened, all three preference selections persisted after relaunch, and the About dialog and both document pickers opened. The smoke check stopped at the pickers. TalkBack and a backup and restore round trip were outside this verification.
+
+## Wallet redesign
+
+- Wallets follows the Stitch layout with a total-balance card, outlined wallet cards, divided management controls, and a full-width Add wallet button. The amount and controls wrap to separate rows when the available space or text size requires it.
+- Wallet history, editing, ordering, archive and restore, and Include in Total use the existing wallet actions. Credit cards still show outstanding and available amounts. Balances honor the English or Vietnamese locale and the configured VND display.
+- Debug assembly and lint passed, along with all 53 JVM tests. Android Studio rendered the revised layout at 390 dp in English light mode and at 360 dp in Vietnamese dark mode with 1.6× text. Device interaction and TalkBack were outside this verification.
+
+## Reports redesign
+
+- Reports follows the Stitch layout with paired wallet and period selectors, a balance card, signed cash-flow totals, an interactive trend, and an expense/income category card. Its controls use the existing report calculations, Total Wallet scope, category history, Excel export, and AI financial review.
+- Debug assembly and lint passed, along with all 53 JVM tests and all seven focused Transactions and Reports tests on the isolated emulator build. The focused suite covers report period selection, category switching and drill-down, and exact amounts in the trend interval details.
+- Android Studio rendered the Reports layout at 390 dp in English light mode and at 360 dp in Vietnamese dark mode with 1.6× text. TalkBack was outside this verification.
+
+## Transactions list redesign
+
+- The main Transactions screen uses outlined search and filter buttons, a rounded wallet selector, month navigation, grouping tabs, and grouped rows with signed totals. The shared bottom bar uses a circular Add transaction action.
+- Total Wallet continues to use the configured wallet scope. The screen uses app typography and light and dark theme colors, and retains search, filter, category expansion, and report history navigation.
+- Debug assembly, Debug lint, and all 53 JVM tests passed. Android Studio rendered the 390 dp light date view and 360 dp dark category view at 1.6× font scale. The focused Transactions and Reports suite passed on the API 37 Pixel 7 Pro emulator using the isolated test build. It covers wallet and month selection, row navigation, search, filters, grouping, report drill-down, and Vietnamese labels at 1.6× font scale. TalkBack was outside this verification.
+
+## Add Transaction redesign
+
+- The Add Transaction screen uses the linked Stitch layout in Compose, with a segmented type control, prominent VND amount, grouped details, and a docked calculator. Done submits through the existing transaction flow. The category menu offers category creation, and the date picker provides access to the time picker.
+- Debug and isolated Android test APK assembly passed, along with Debug lint and all 53 JVM tests. Android Studio rendered a 390 dp English light preview and a 360 dp Vietnamese dark preview at 1.3× font scale.
+- The isolated Android test APK includes a regression test for rejecting an incomplete draft and submitting an exact calculator amount. Connected Android tests could not run because no device was connected.
 
 ## Stitch launcher icon
 

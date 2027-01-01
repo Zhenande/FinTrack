@@ -38,8 +38,11 @@ internal class AiWorkbook(
     fun write(output: OutputStream, checkCancelled: () -> Unit = {}) {
         val standard = FinancialWorkbook(manifest.request(), analysis.current, { machineLabels.getValue(it) },
             { it.name }, manifest.generatedAt, privacy).sheets()
-        XlsxWriter.write(output, standard + listOf(historicalSummary(), historicalCategories(), userContext(), metadata()),
-            checkCancelled)
+        val periods = listOfNotNull(analysis.current.shopee?.let { manifest.month.toString() to it }) +
+            analysis.history.mapNotNull { month -> month.report.shopee?.let { month.month.toString() to it } }
+        val shopee = if (periods.isEmpty()) emptyList() else listOf(shopeeSpendingSheet(periods))
+        XlsxWriter.write(output, standard + listOf(historicalSummary(), historicalCategories(), userContext(), metadata()) +
+            shopee, checkCancelled)
     }
 
     private fun historicalSummary() = SheetSpec(
@@ -118,6 +121,7 @@ internal class AiWorkbook(
             "coverage_policy" to text("Recorded local ledger only. Historical months without evidence of earlier activity are UNAVAILABLE."),
             "data_fingerprint_sha256" to text(manifest.fingerprint),
             "include_transaction_notes" to text(options.notes.toString()),
+            "shopee_allocation_rule" to text("Count transactions for cash flow. Shopee Order Items has zero wallet posting and breaks down those payments by sub-category."),
             "include_wallet_names" to text(options.walletNames.toString()),
             "include_internal_ids" to text(options.internalIds.toString()),
             "include_user_context" to text(options.includeContext.toString())

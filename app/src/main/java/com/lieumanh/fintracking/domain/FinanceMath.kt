@@ -3,6 +3,7 @@ package com.lieumanh.fintracking.domain
 import com.lieumanh.fintracking.domain.model.LedgerType
 import com.lieumanh.fintracking.domain.model.Transaction
 import com.lieumanh.fintracking.domain.model.Wallet
+import com.lieumanh.fintracking.domain.insights.ExpenseSnapshot
 import java.math.BigInteger
 
 data class Totals(val income: Long = 0, val expense: Long = 0) {
@@ -12,6 +13,13 @@ data class Totals(val income: Long = 0, val expense: Long = 0) {
 data class ExactTotals(val income: BigInteger = BigInteger.ZERO, val expense: BigInteger = BigInteger.ZERO) {
     val net: BigInteger get() = income - expense
 }
+
+internal data class ExpenseAttribution(
+    val amount: Long,
+    val categoryId: String?,
+    val transactionDate: Long,
+    val expense: ExpenseSnapshot?
+)
 
 object FinanceMath {
     fun balance(wallet: Wallet, transactions: List<Transaction>): Long =
@@ -70,6 +78,27 @@ object FinanceMath {
             }
         }
         return ExactTotals(income, expense)
+    }
+
+    /**
+     * Net expense attribution for classification and sub-category analysis.
+     * The caller supplies wallet-posting rows. These projected amounts must never feed wallet balances.
+     */
+    internal fun expenseAttributions(payments: List<Transaction>): List<ExpenseAttribution> = buildList {
+        payments.filter { it.type == LedgerType.EXPENSE }.forEach { payment ->
+            val order = payment.combinedOrder
+            if (order == null) {
+                add(ExpenseAttribution(payment.amount, payment.categoryId, payment.transactionDate, payment.expense))
+            } else {
+                val remaining = order.allocation(payment.amount).remaining.longValueExact()
+                if (remaining > 0) {
+                    add(ExpenseAttribution(remaining, payment.categoryId, payment.transactionDate, payment.expense))
+                }
+                order.items.forEach { item ->
+                    add(ExpenseAttribution(item.amount, item.subcategoryId, payment.transactionDate, item.expense))
+                }
+            }
+        }
     }
 
     fun categoryTotals(

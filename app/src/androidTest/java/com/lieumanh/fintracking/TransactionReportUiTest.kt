@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -42,6 +44,7 @@ import com.lieumanh.fintracking.domain.model.LedgerType
 import com.lieumanh.fintracking.domain.model.Transaction
 import com.lieumanh.fintracking.domain.model.Wallet
 import com.lieumanh.fintracking.ui.components.WalletSelector
+import com.lieumanh.fintracking.ui.components.money
 import com.lieumanh.fintracking.ui.reports.ReportsContent
 import com.lieumanh.fintracking.ui.reports.ReportsUiState
 import com.lieumanh.fintracking.ui.theme.FinTheme
@@ -50,6 +53,7 @@ import com.lieumanh.fintracking.ui.transactions.TransactionsContent
 import com.lieumanh.fintracking.ui.transactions.TransactionsUiState
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -80,6 +84,37 @@ class TransactionReportUiTest {
         compose.onNodeWithText(wallet.name).performClick()
         compose.onNodeWithText(wallet.name).assertIsDisplayed().performClick()
         compose.onNode(hasText(wallet.name) and isSelected()).assertIsDisplayed()
+    }
+
+    @Test fun transactionListWalletAndMonthControlsPreserveRowNavigation() {
+        var openedId: String? = null
+        show {
+            var selectedWalletId by remember { mutableStateOf<String?>(null) }
+            var selectedMonth by remember { mutableStateOf(month) }
+            val visibleRows = if (selectedMonth == month) listOf(row) else emptyList()
+            TransactionsContent(
+                state = TransactionsUiState(
+                    ready = true, wallets = listOf(wallet), walletById = mapOf(wallet.id to wallet),
+                    categoryById = mapOf(food.id to food), selectedWalletId = selectedWalletId,
+                    month = selectedMonth, rows = visibleRows, days = TransactionHistory.byDate(visibleRows, zone)
+                ),
+                groupByCategory = false,
+                onGroupingChange = {},
+                onSelectWallet = { selectedWalletId = it },
+                onOpen = { openedId = it },
+                onShiftMonth = { selectedMonth = CalendarPeriod.MONTH.shift(selectedMonth, it) },
+                onSearch = {},
+                onFilters = {}
+            )
+        }
+        compose.onNodeWithText("Total Wallet").performClick()
+        compose.onNodeWithText(wallet.name).performClick()
+        compose.onNodeWithText(wallet.name).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Previous period").performClick()
+        compose.onNodeWithText("Weekly shop", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Next period").performClick()
+        compose.onNodeWithText("Weekly shop", substring = true).performClick()
+        compose.runOnIdle { assertEquals(row.id, openedId) }
     }
 
     @Test fun searchCanBeClearedAndDismissedAndFiltersSurviveGrouping() {
@@ -115,21 +150,51 @@ class TransactionReportUiTest {
         var selectedCategory: String? = null
         show(fontScale = 1.6f) {
             var period by remember { mutableStateOf(CalendarPeriod.MONTH) }
+            var breakdownType by remember { mutableStateOf(LedgerType.EXPENSE) }
             val range: DateRange = period.containing(date)
             val data = remember(period) { ReportData.calculate(listOf(row), listOf(food), range, period, zone) }
             ReportsContent(
                 ReportsUiState(ready = true, wallets = listOf(wallet), selectedWalletId = wallet.id,
-                    period = period, range = range, currentBalance = 600, data = data),
+                    period = period, range = range, currentBalance = 600, data = data, breakdownType = breakdownType),
                 onSelectWallet = {}, onCategory = { selectedCategory = it.category?.id },
-                onPeriod = { period = it }, onShift = {}, onRange = {}, onBreakdownType = {}
+                onPeriod = { period = it }, onShift = {}, onRange = {}, onBreakdownType = { breakdownType = it }
             )
         }
         compose.onNodeWithText("Month").performClick()
         compose.onNodeWithText("Year").performClick()
         compose.onNodeWithText("2026").assertIsDisplayed()
+        val incomeTab = hasText("Income") and hasClickAction()
+        compose.onNode(hasScrollAction()).performScrollToNode(incomeTab)
+        compose.onNode(incomeTab).performClick().assertIsSelected()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("No income in this period"))
+        compose.onNodeWithText("No income in this period").assertIsDisplayed()
+        val expenseTab = hasText("Expense") and hasClickAction()
+        compose.onNode(hasScrollAction()).performScrollToNode(expenseTab)
+        compose.onNode(expenseTab).performClick().assertIsSelected()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(food.name))
         compose.onNodeWithText(food.name).assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(food.id, selectedCategory) }
+    }
+
+    @Test fun reportTrendArrowsShowTheSelectedIntervalsExactAmount() {
+        val day = DateRange(date, date)
+        val data = ReportData.calculate(listOf(row), listOf(food), day, CalendarPeriod.DAY, zone)
+        show {
+            ReportsContent(
+                ReportsUiState(ready = true, range = day, period = CalendarPeriod.DAY, data = data),
+                onSelectWallet = {}, onCategory = {}, onPeriod = {}, onShift = {},
+                onRange = {}, onBreakdownType = {}
+            )
+        }
+        val amount = money(row.amount, "SYMBOL", Locale.US)
+        val next = hasContentDescription("Next interval")
+        compose.onNode(hasScrollAction()).performScrollToNode(next)
+        compose.onNode(next).performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Expense · $amount"))
+        compose.onNodeWithText("Expense · $amount").assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(next)
+        compose.onNode(next).performClick()
+        compose.onNodeWithText("Expense · $amount").assertDoesNotExist()
     }
 
     @Test fun reportCategoryOpensScopedHistoryAndBackRestoresPeriod() {

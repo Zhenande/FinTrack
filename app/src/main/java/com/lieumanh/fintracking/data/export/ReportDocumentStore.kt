@@ -63,6 +63,12 @@ internal class ReportDocumentStore(
         suspend { record(manifest) }
     }
 
+    suspend fun writeInsights(uri: Uri, workbook: suspend () -> InsightsWorkbook) = writeDocument(uri) { file, checkCancelled ->
+        val report = workbook()
+        file.outputStream().use { report.write(it, checkCancelled) }
+        suspend {}
+    }
+
     private suspend fun writeDocument(
         uri: Uri,
         stage: suspend (File, () -> Unit) -> (suspend () -> Unit)

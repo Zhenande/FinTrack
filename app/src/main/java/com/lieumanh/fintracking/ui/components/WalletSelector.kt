@@ -25,13 +25,15 @@ private data class WalletOption(val wallet: Wallet?) {
 
 // Browsing and reporting opt in to Total Wallet. Entry forms pass only real wallets.
 @Composable
-fun WalletSelector(
+internal fun WalletSelector(
     label: String?,
     wallets: List<Wallet>,
     selectedId: String?,
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier,
-    includeTotal: Boolean = false
+    includeTotal: Boolean = false,
+    inlineState: InlineDropdownState? = null,
+    trigger: (@Composable (Modifier, () -> Unit) -> Unit)? = null,
 ) {
     val options = remember(wallets, includeTotal) {
         buildList {
@@ -50,13 +52,13 @@ fun WalletSelector(
         onSelect = { onSelect(it.id) },
         modifier = modifier,
         leadingIcon = { WalletOptionIcon(it.wallet) },
-        showSelection = true,
-        dividerAfter = { it.wallet == null }
+        inlineState = inlineState,
+        trigger = trigger,
     )
 }
 
 @Composable
-private fun WalletOptionIcon(wallet: Wallet?) {
+internal fun WalletOptionIcon(wallet: Wallet?) {
     val fallback = when (wallet?.type) {
         "CASH" -> Icons.Default.Payments
         "BANK" -> Icons.Default.AccountBalance

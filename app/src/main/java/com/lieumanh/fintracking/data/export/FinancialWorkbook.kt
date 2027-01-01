@@ -33,16 +33,26 @@ internal class FinancialWorkbook(
         XlsxWriter.write(output, sheets(), checkCancelled)
     }
 
-    fun sheets(): List<SheetSpec> = ReportSection.entries.filter { it in request.sections }.map { section ->
-            when (section) {
+    private val hasOrders = report.transactions.any { it.combinedOrder != null }
+
+    fun sheets(): List<SheetSpec> = buildList {
+        ReportSection.entries.filter { it in request.sections }.forEach { section ->
+            add(when (section) {
                 ReportSection.SUMMARY -> summary()
                 ReportSection.TRANSACTIONS -> transactions()
                 ReportSection.CATEGORIES -> categories()
                 ReportSection.WALLETS -> wallets()
                 ReportSection.TIMELINE -> timeline()
                 ReportSection.TRANSFERS -> transfers()
-            }
+            })
         }
+        if (hasOrders && ReportSection.TRANSACTIONS in request.sections) {
+            add(shopeeItemsSheet(report.transactions, report.categoryById, request.zone, ::walletName, privacy))
+        }
+        if (privacy == null && (ReportSection.SUMMARY in request.sections || ReportSection.CATEGORIES in request.sections)) {
+            report.shopee?.let { add(shopeeSpendingSheet(listOf(request.range.start.toString() to it))) }
+        }
+    }
 
     private fun summary() = SheetSpec(label(R.string.xlsx_summary), listOf(42, 34), 1) {
         row(text(label(R.string.xlsx_report), CellStyle.TITLE))
@@ -66,11 +76,19 @@ internal class FinancialWorkbook(
         row(text(label(R.string.xlsx_expense_average)),
             amount(average(report.totals.expense, report.expenseCount.toLong())))
         if (report.transactions.isEmpty()) row(text(label(R.string.xlsx_empty)))
+        if (privacy == null) report.shopee?.let {
+            row(text(categoryName(it.category)), amount(it.total))
+            row(text(label(R.string.shopee_unallocated)), amount(it.unallocated))
+            row(text(label(R.string.shopee_payments)), count(it.payments))
+            row(text(label(R.string.shopee_child_count)), count(it.childCount))
+            row(text(label(R.string.shopee_pending)), count(it.pendingOrders))
+        }
     }
 
     private fun transactions() = SheetSpec(
         label(R.string.app_transactions),
-        listOf(40, 16, 17, 18, 26, 40, 26, 25, 40, 19, 23, 23, 23, 12, 58, 29, 29),
+        listOf(40, 16, 17, 18, 26, 40, 26, 25, 40, 19, 23, 23, 23, 12, 58, 29, 29) +
+            if (hasOrders) listOf(22, 24) else emptyList(),
         2
     ) {
         title(R.string.app_transactions)
@@ -78,15 +96,19 @@ internal class FinancialWorkbook(
             R.string.app_category, R.string.xlsx_category_id, R.string.xlsx_parent_category,
             R.string.app_wallet_name, R.string.xlsx_wallet_id, R.string.app_wallet_type,
             R.string.xlsx_signed_amount, R.string.app_income, R.string.app_expense, R.string.xlsx_currency,
-            R.string.xlsx_note, R.string.xlsx_created, R.string.xlsx_updated)
+            R.string.xlsx_note, R.string.xlsx_created, R.string.xlsx_updated,
+            extra = if (hasOrders) listOf("Transaction Role", "Allocation Status") else emptyList())
         report.transactions.forEach { transaction ->
             val category = report.categoryById[transaction.categoryId]
             val income = transaction.type == LedgerType.INCOME
             val walletId = if (income) transaction.destinationWalletId else transaction.sourceWalletId
             val wallet = report.walletById[walletId]
             val local = localTime(transaction.transactionDate)
-            row(
-                text(transaction.id.takeIf { privacy?.includeIds != false }), date(local.toLocalDate()), time(local.toLocalTime()),
+            val order = transaction.combinedOrder
+            val transactionId = if (order == null) transaction.id.takeIf { privacy?.includeIds != false }
+                else orderExportId(transaction.id, privacy)
+            row(listOf(
+                text(transactionId), date(local.toLocalDate()), time(local.toLocalTime()),
                 text(if (privacy != null) transaction.type else label(if (income) R.string.app_income else R.string.app_expense)),
                 text(category?.let(categoryName) ?: label(R.string.app_uncategorized)),
                 text(categoryId(transaction.categoryId)), text(report.categoryById[category?.parentId]?.let(categoryName)),
@@ -97,9 +119,12 @@ internal class FinancialWorkbook(
                 amount(if (income) 0 else transaction.amount, CellStyle.EXPENSE),
                 currency(), text(transaction.note.takeIf { privacy?.includeNotes != false }, CellStyle.NOTE),
                 timestamp(localTime(transaction.createdAt)), timestamp(localTime(transaction.updatedAt))
-            )
+            ) + if (hasOrders) listOf(
+                text(if (order != null) "COMBINED_PARENT" else "REGULAR"),
+                text(order?.allocation(transaction.amount)?.status?.name)
+            ) else emptyList())
         }
-        filter = "A2:Q$rowNumber"
+        filter = "A2:" + (if (hasOrders) "S" else "Q") + rowNumber
         if (report.transactions.isEmpty()) row(text(label(R.string.xlsx_empty)))
         row(List(17) { column ->
             when (column) {
@@ -209,7 +234,8 @@ internal class FinancialWorkbook(
 
     private fun XlsxSheet.title(id: Int) = row(text(label(id), CellStyle.TITLE))
 
-    private fun XlsxSheet.header(vararg ids: Int) = row(ids.map { text(label(it), CellStyle.HEADER) })
+    private fun XlsxSheet.header(vararg ids: Int, extra: List<String> = emptyList()) =
+        row((ids.map(label) + extra).map { text(it, CellStyle.HEADER) })
 
     private fun localTime(millis: Long): LocalDateTime =
         Instant.ofEpochMilli(millis).atZone(request.zone).toLocalDateTime()

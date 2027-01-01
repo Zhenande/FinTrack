@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_report_title">Báo cáo danh mục</string>
+    <string name="category_report_total_expense">Tổng chi</string>
+    <string name="category_report_breakdown">Chi tiết theo danh mục con</string>
+    <string name="category_report_filtered_by">Đang lọc: %1$s</string>
+    <string name="category_report_clear">Xóa bộ lọc</string>
+    <string name="category_report_matching_amount">Khoản chi phù hợp: %1$s</string>
+    <string name="category_report_full_order_amount">Toàn bộ đơn hàng: %1$s</string>
+    <string name="category_report_empty">Không có giao dịch trong %1$s</string>
+    <string name="category_report_empty_hint">Danh mục này không có khoản chi trong kỳ. Hãy thử kỳ khác hoặc thêm khoản chi.</string>
+    <string name="category_report_view_period">Xem %1$s</string>
+    <string name="category_report_add_expense">Thêm khoản chi</string>
+    <plurals name="category_report_transactions">
+        <item quantity="other">%d giao dịch</item>
+    </plurals>
+    <plurals name="category_report_subcategories">
+        <item quantity="other">%d danh mục con</item>
+    </plurals>
+</resources>
